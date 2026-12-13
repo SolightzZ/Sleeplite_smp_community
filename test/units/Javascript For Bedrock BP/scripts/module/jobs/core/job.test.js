@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeItem } from '../../../../../mock/minecraft-server.js';
+import { amountMap, jobs, playerJobMap, selectedMap, timerMap } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/jobs/core/state.js';
+import { createJobData, deleteJobData, stopTimer } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/jobs/core/job.js';
+import { buildInventoryMap, countItem, getPlayerById, totalDiamond } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/jobs/utils/inventory.js';
+import { Registry } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/events/registry.js';
+import { __test, makePlayer } from '../../../../../mock/minecraft-server.js';
+test('create/delete job data maintain jobs array with auto numeric ids (maps untouched here)', () => {
+  jobs.length = 0; amountMap.clear(); selectedMap.clear(); playerJobMap.clear();
+  createJobData({ owner: 'Owner', item: 'minecraft:diamond', amount: 5, status: 'open' });
+  assert.equal(jobs.length, 1);
+  assert.equal(typeof jobs[0].id, 'number');
+  const firstId = jobs[0].id;
+  createJobData({ owner: 'Other', item: 'minecraft:gold_ingot', amount: 3 });
+  assert.equal(jobs.length, 2);
+  assert.notEqual(jobs[1].id, firstId);
+  deleteJobData(firstId);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].item, 'minecraft:gold_ingot');
+  __test.advanceTicks(2); // flush scheduled saveData (may reload persisted jobs)
+  for (const j of [...jobs]) deleteJobData(j.id);
+  assert.equal(jobs.length, 0);
+});
+test('market math helpers: countItem/buildInventoryMap/totalDiamond/getPlayerById/stopTimer', () => {
+  const container = makePlayer({ id: 'job-inv', inventory: [makeItem('minecraft:diamond', { amount: 3 }), null, makeItem('minecraft:diamond', { amount: 2 }), makeItem('minecraft:emerald', { amount: 7 })] })._inventory;
+  assert.equal(countItem(container, 'minecraft:diamond'), 5);
+  assert.equal(countItem(container, 'minecraft:emerald'), 7);
+  const map = buildInventoryMap(container);
+  assert.equal(map.get('minecraft:diamond'), 5);
+  assert.equal(map.get('minecraft:emerald'), 7);
+  assert.equal(totalDiamond({ items: [{ diamond: 4 }, { diamond: 3 }] }), 7);
+  assert.equal(totalDiamond({ items: [{ diamond: 0 }] }), 0);
+  const p = makePlayer({ id: 'jobp1', name: 'JobPlayer' });
+  Registry.add(p);
+  assert.equal(getPlayerById('jobp1'), p);
+  assert.equal(getPlayerById('nope'), null);
+  Registry.remove('jobp1');
+  timerMap.set('jobp1', { startTick: 123 });
+  stopTimer('jobp1');
+  assert.equal(timerMap.has('jobp1'), false, 'stopTimer removes the entry');
+  stopTimer('jobp1');
+  assert.equal(timerMap.has('jobp1'), false, 'second stopTimer is a harmless repeat');
+});
+test('createJobData over cap evicts done jobs, never taken jobs', () => {
+  jobs.length = 0; playerJobMap.clear();
+  jobs.push({ id: 9001, status: 'taken', takenBy: 'rider1', items: [] });
+  playerJobMap.set('rider1', 9001);
+  for (let i = 0; i < 499; i++) jobs.push({ id: 1000 + i, status: 'done', items: [] });
+  assert.equal(jobs.length, 500);
+  createJobData({ owner: 'o', status: 'open', takenBy: null, items: [] });
+  assert.equal(jobs.length, 500);
+  assert.ok(jobs.some((j) => j.id === 9001), 'taken job survives eviction');
+  assert.equal(jobs.some((j) => j.id === 1000), false, 'oldest done job evicted');
+  assert.ok(jobs.some((j) => j.status === 'open' && j.takenBy === null), 'new job present');
+  __test.advanceTicks(2);
+  jobs.length = 0; playerJobMap.clear();
+});

@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JobQueue } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/veinMiner/core/queue.js';
+test('queue push/pop/index + pending + counts delegate to shared queue', () => {
+  const a = { n: 1 }, b = { n: 2 };
+  JobQueue.pushJob(a); JobQueue.pushJob(b);
+  assert.equal(JobQueue.getJobQueueLength(), 2);
+  assert.equal(JobQueue.getJob(0), a);
+  JobQueue.setLastProcessedIndex(1);
+  JobQueue.incrementLastProcessedIndex();
+  assert.equal(JobQueue.getLastProcessedIndex(), 2);
+  JobQueue.popJob(0);
+  assert.equal(JobQueue.getJob(0), b);
+  JobQueue.setLastProcessedIndex(0);
+  assert.equal(JobQueue.isPending('k1'), false);
+  JobQueue.addPending('k1');
+  assert.equal(JobQueue.isPending('k1'), true);
+  JobQueue.removePending('k1');
+  assert.equal(JobQueue.isPending('k1'), false);
+  JobQueue.incrementPlayerJobCount('vq-player');
+  assert.equal(JobQueue.getPlayerJobCount('vq-player'), 1);
+  JobQueue.decrementPlayerJobCount('vq-player');
+  assert.equal(JobQueue.getPlayerJobCount('vq-player'), 0);
+  JobQueue.cleanupPlayerState('vq-player');
+  JobQueue.popJob(0);
+});

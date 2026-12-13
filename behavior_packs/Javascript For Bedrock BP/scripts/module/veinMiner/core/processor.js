@@ -4,7 +4,6 @@ import { getHeldItem } from './../../../shared/player.js';
 import { Durability } from '../../../shared/durability.js';
 import { processJobQueue } from '../../../shared/jobQueue.js';
 import { CFG } from '../config.js';
-import { ORE_XP } from '../data/ores.js';
 import { JobQueue } from './queue.js';
 import { stepVeinScan } from './scanner.js';
 import { finalizeAndCleanupState } from './lifecycle.js';
@@ -44,7 +43,7 @@ export const processVeinJobs = () =>
 
          try {
             const dropAmt = job.fortuneLevel > 0 ? Math.floor(Math.random() * job.fortuneLevel) + 2 : 1;
-            const xpChoices = ORE_XP[job.targetId] || NO_XP;
+            const xpChoices = job.xpTable?.[job.targetId] || NO_XP; // xpTable attached by events.js at lazy load
             const xpAmt = xpChoices[Math.floor(Math.random() * xpChoices.length)];
 
             block.setPermutation(AIR);

@@ -1,6 +1,6 @@
 import { removeMagnetUser } from './state.js';
-import { showMagnetMenu } from '../ui/menu.js';
 import { pcheck } from './../../../shared/player.js';
+import { showMagnetMenu } from '../ui/menu.js';
 
 export const onMagnetUse = ({ source }) => {
     if (pcheck(source)) showMagnetMenu(source);

@@ -1,0 +1,36 @@
+{
+   "format_version": 2,
+   "header": {
+      "name": "Ingame QA (Bedrock BP)",
+      "description": "Real in-game/BDS performance and memory measurement. Separate from mock tests.",
+      "uuid": "34b0ae1e-d3f0-5c2c-b0bd-5a0870608818",
+      "version": [1, 0, 0],
+      "min_engine_version": [1, 26, 70]
+   },
+   "modules": [
+      {
+         "type": "data",
+         "uuid": "e94a1b2c-3d4e-5f60-a1b2-c3d4e5f60718",
+         "version": [1, 0, 0]
+      },
+      {
+         "type": "script",
+         "language": "javascript",
+         "uuid": "f1a2b3c4-d5e6-4f70-b1c2-d3e4f5061728",
+         "entry": "scripts/main.js",
+         "version": [1, 0, 0]
+      }
+   ],
+   "dependencies": [
+      {
+         "module_name": "@minecraft/server",
+         "version": "2.13.0-beta"
+      }
+   ],
+   "metadata": {
+      "authors": ["SleepliteSMP"],
+      "license": "MIT",
+      "url": "https://discord.gg/gtqfbmvTJK",
+      "product_type": "addon"
+   }
+}

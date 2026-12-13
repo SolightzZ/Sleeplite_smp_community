@@ -1,7 +1,14 @@
 import { system } from '@minecraft/server';
 import { cache } from '../../shared/cache.js';
 import { isAdmin, pcheck } from './../../shared/player.js';
-import { dy } from './help_Durability.js';
+import { logError } from '../../shared/logger.js';
+
+// Lazy: the durability-lore chain loads on first addon:d use, not at world load.
+let dyPromise = null;
+const loadDy = () => {
+   if (dyPromise === null) dyPromise = import('./help_Durability.js');
+   return dyPromise;
+};
 import { ADMIN_HELP_TEXT, HELP_TEXT, RULE_TEXT, VOTE_TEXT, WEBSITES_TEXT } from './helpConfig.js';
 import { registerInfoCommand } from './info-command.js';
 
@@ -73,5 +80,15 @@ export const RegisterDurability = (init) =>
    registerInfoCommand(init, {
       name: 'addon:d',
       description: '§7แสดงความทนทานไอเทมในตัว',
-      onPlayer: (player) => system.run(() => dy(player)),
+      onPlayer: (player) =>
+         system.run(async () => {
+            let mod;
+            try {
+               mod = await loadDy();
+            } catch (error) {
+               logError('Help', 'load durability error', error);
+               return;
+            }
+            system.run(() => mod.dy(player));
+         }),
    });

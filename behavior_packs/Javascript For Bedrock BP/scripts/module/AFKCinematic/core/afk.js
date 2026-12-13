@@ -32,11 +32,12 @@ export function startAfk(player, state, cinematicScheduler) {
    state.idleTicks = state.idleSecondsCache;
    state.anchor = cloneVec3(player.location);
    state.baseYaw = player.getRotation().y;
+   state.warningShown = false;
+
    state.sequence = buildSequence(state.baseYaw, hashString(player.id));
    state.sequenceIndex = Math.floor(Math.random() * state.sequence.length);
    state.shotTicks = 0;
    state.waveClock = Math.random() * Math.PI * 2;
-   state.warningShown = false;
 
    player.onScreenDisplay.setHudVisibility(HudVisibility.Hide);
    player.camera.setCamera('minecraft:first_person', {

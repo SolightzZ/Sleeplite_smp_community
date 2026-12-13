@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makePlayer } from '../../../../../mock/minecraft-server.js';
+import { canSpawnProtec, inSpawnZoneSpawnProtec } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/spawnProtection/core/protection.js';
+import { getConfigSpawnProtec, resetConfigSpawnProtec, updateConfigSpawnProtec } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/spawnProtection/core/database.js';
+test('default config: enabled, radius 200 around default spawn (0,0 in mock)', () => {
+  resetConfigSpawnProtec();
+  const cfg = getConfigSpawnProtec();
+  assert.equal(cfg.enabled, true);
+  assert.equal(cfg.radius, 200);
+  assert.equal(inSpawnZoneSpawnProtec({ x: 0, z: 0 }, 'minecraft:overworld'), true);
+  assert.equal(inSpawnZoneSpawnProtec({ x: 200, z: 0 }, 'minecraft:overworld'), true);
+  assert.equal(inSpawnZoneSpawnProtec({ x: 201, z: 0 }, 'minecraft:overworld'), false);
+  assert.equal(inSpawnZoneSpawnProtec({ x: 0, z: 0 }, 'minecraft:nether'), false);
+});
+test('canSpawnProtec: flag allowed / exempt (admin, player tag, exempt list) / stranger denied; disabled allows all', () => {
+  resetConfigSpawnProtec();
+  const stranger = makePlayer({ id: 'sp1', name: 'Stranger' });
+  assert.equal(canSpawnProtec('break', stranger), false);
+  assert.equal(canSpawnProtec('break', makePlayer({ id: 'sp2', name: 'A', tags: ['admin'] })), true);
+  assert.equal(canSpawnProtec('break', makePlayer({ id: 'sp3', name: 'B', tags: ['player'] })), true);
+  updateConfigSpawnProtec({ exemptList: ['Listed'] });
+  assert.equal(canSpawnProtec('break', makePlayer({ id: 'sp4', name: 'listed' })), true);
+  updateConfigSpawnProtec({ flags: { break: true } });
+  assert.equal(canSpawnProtec('break', stranger), true);
+  assert.equal(canSpawnProtec('place', stranger), false);
+  updateConfigSpawnProtec({ enabled: false });
+  assert.equal(canSpawnProtec('break', stranger), true);
+  assert.equal(inSpawnZoneSpawnProtec({ x: 0, z: 0 }, 'minecraft:overworld'), false);
+  resetConfigSpawnProtec();
+});

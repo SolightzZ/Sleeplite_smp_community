@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EquipmentSlot, makeItem, makePlayer } from '../../../../../mock/minecraft-server.js';
+import { Registry } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/events/registry.js';
+import { syncReconcile } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/flashlight/core/reconciler.js';
+import { activeHolders, playerLights } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/flashlight/core/state.js';
+test('reconcile rebuilds activeHolders from Registry holders and removes stale lights', () => {
+  const holder = makePlayer({ id: 'rc1' });
+  holder._equippable.setEquipment(EquipmentSlot.Mainhand, makeItem('gao:flashlight'));
+  const plain = makePlayer({ id: 'rc2' });
+  Registry.add(holder); Registry.add(plain);
+  activeHolders.add('ghost');
+  playerLights.set('ghost', {x:0,y:66,z:0,dimId:'minecraft:overworld'});
+  syncReconcile();
+  assert.equal(activeHolders.has('rc1'), true);
+  assert.equal(activeHolders.has('rc2'), false);
+  assert.equal(activeHolders.has('ghost'), false);
+  assert.equal(playerLights.has('ghost'), false);
+  Registry.remove(holder.id); Registry.remove(plain.id);
+});

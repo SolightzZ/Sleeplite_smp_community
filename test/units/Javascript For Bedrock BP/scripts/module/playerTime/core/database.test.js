@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makePlayer } from '../../../../../mock/minecraft-server.js';
+import { PROPERTY } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/playerTime/config.js';
+import { PlayerTimeStorage } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/playerTime/core/database.js';
+test('round-trips dynamic properties with 0 defaults', () => {
+  const p = makePlayer({ id: 'pt-s1' });
+  assert.equal(PlayerTimeStorage.getPlayTime(p), 0);
+  assert.equal(PlayerTimeStorage.getLastJoin(p), 0);
+  assert.equal(PlayerTimeStorage.getFirstJoin(p), 0);
+  PlayerTimeStorage.setPlayTime(p, 12345);
+  PlayerTimeStorage.setLastJoin(p, 1000);
+  PlayerTimeStorage.setFirstJoin(p, 500);
+  PlayerTimeStorage.setLastSeen(p, 2000);
+  assert.equal(p.getDynamicProperty(PROPERTY.PLAY_TIME), 12345);
+  assert.equal(p.getDynamicProperty(PROPERTY.LAST_JOIN), 1000);
+  assert.equal(p.getDynamicProperty(PROPERTY.FIRST_JOIN), 500);
+  assert.equal(p.getDynamicProperty(PROPERTY.LAST_SEEN), 2000);
+  assert.equal(PlayerTimeStorage.getPlayTime(p), 12345);
+});

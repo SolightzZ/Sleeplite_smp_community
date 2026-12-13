@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { __test, makePlayer } from '../../../../../mock/minecraft-server.js';
+import { playerSpawnWelcome } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/welcome/core/events.js';
+import { processWelcomeQueue } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/welcome/core/processor.js';
+import { popDueWelcomes } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/welcome/core/state.js';
+test('initial spawn enqueues welcome (shown after delay); non-initial spawn does not', () => {
+  const p = makePlayer({ id: 'we1', name: 'Joiner' });
+  playerSpawnWelcome({ player: p, initialSpawn: false });
+  processWelcomeQueue();
+  assert.equal(p.messages.length, 0);
+  playerSpawnWelcome({ player: p, initialSpawn: true });
+  processWelcomeQueue();
+  assert.equal(p.messages.length, 0);
+  __test.advanceTicks(200);
+  processWelcomeQueue();
+  assert.ok(p.messages.map(String).join('\n').includes('Welcome to Sleeplite'));
+  assert.ok(p.messages.map(String).join('\n').includes('Joiner'));
+  playerSpawnWelcome({ player: null, initialSpawn: true });
+  popDueWelcomes(Number.MAX_SAFE_INTEGER);
+});

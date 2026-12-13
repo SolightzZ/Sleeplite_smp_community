@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makePlayer } from '../../../../../mock/minecraft-server.js';
+import { showWelcome } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/welcome/core/display.js';
+import { CFG } from '../../../../../../../behavior_packs/Javascript For Bedrock BP/scripts/module/welcome/config.js';
+test('showWelcome sends chat block with name/deaths/day, sets title+subtitle, plays the welcome sound', () => {
+  const p = makePlayer({ id: 'wd1', name: 'Steve' });
+  const soundsBefore = p.dimension.sounds.length;
+  showWelcome(p, 4, 12);
+  const chat = p.messages.map(String).join('\n');
+  assert.ok(chat.includes('Welcome to Sleeplite'));
+  assert.ok(chat.includes('Name: Steve'));
+  assert.ok(chat.includes('Deaths: 4'));
+  assert.ok(chat.includes('Day: 12'));
+  const titleCalls = p.onScreenDisplay.calls.filter((c) => c.fn === 'setTitle');
+  assert.equal(titleCalls.length, 1);
+  assert.equal(titleCalls[0].title, 'Steve');
+  assert.ok(String(titleCalls[0].options?.subtitle ?? '').length > 0, `subtitle set: ${JSON.stringify(titleCalls[0].options)}`);
+  const newSounds = p.dimension.sounds.slice(soundsBefore);
+  assert.equal(newSounds.length, 1);
+  assert.equal(newSounds[0].sound, CFG.welcomeSound.name);
+});

@@ -8,6 +8,5 @@ import { openSettingsMenu } from './setting/menu.js';
  * - `setting/hud.js`    HUD element toggles
  */
 export const setting_main = ({ source }) => {
-   if (!pcheck(source)) return;
-   openSettingsMenu(source);
+   if (pcheck(source)) openSettingsMenu(source);
 };
