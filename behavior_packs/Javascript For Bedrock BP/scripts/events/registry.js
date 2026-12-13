@@ -4,8 +4,32 @@ import { pcheck } from './../shared/player.js';
 import { logError } from './logger.js';
 
 const _registry = new Map();
-const _entriesBuf = [];
-const _playersBuf = [];
+
+// Per-tick snapshot of the valid players/entries, rebuilt once per tick
+// (and whenever the registry changes) instead of rescanning on every
+// call. getPlayers()/getEntries() still return copies, so callers may
+// store or mutate the result exactly as before.
+let _snapshotTick = -1;
+let _snapshotVersion = -1;
+let _version = 0;
+let _playersSnapshot = [];
+let _entriesSnapshot = [];
+
+const refreshSnapshot = () => {
+   const tick = system.currentTick;
+   if (_snapshotTick === tick && _snapshotVersion === _version) return;
+   const players = [];
+   const entries = [];
+   for (const entry of _registry.values()) {
+      if (!pcheck(entry.player)) continue;
+      players.push(entry.player);
+      entries.push(entry);
+   }
+   _playersSnapshot = players;
+   _entriesSnapshot = entries;
+   _snapshotTick = tick;
+   _snapshotVersion = _version;
+};
 
 export const Registry = {
    add(player) {
@@ -15,10 +39,11 @@ export const Registry = {
          data: { kills: 0, deaths: 0, coins: 0, afkTicks: 0 },
          joinedAt: Date.now(),
       });
+      _version++;
    },
 
    remove(playerId) {
-      _registry.delete(playerId);
+      if (_registry.delete(playerId)) _version++;
    },
 
    get(id) {
@@ -26,31 +51,26 @@ export const Registry = {
    },
 
    getEntries() {
-      _entriesBuf.length = 0;
-      for (const entry of _registry.values()) {
-         if (pcheck(entry.player)) {
-            _entriesBuf.push(entry);
-         }
-      }
-      return _entriesBuf;
+      refreshSnapshot();
+      // Copy: callers may store or mutate the result.
+      return [..._entriesSnapshot];
    },
 
    getPlayers() {
-      _playersBuf.length = 0;
-      for (const entry of _registry.values()) {
-         if (pcheck(entry.player)) {
-            _playersBuf.push(entry.player);
-         }
-      }
-      return _playersBuf;
+      refreshSnapshot();
+      // Copy: callers may store or mutate the result.
+      return [..._playersSnapshot];
    },
 
    sweep() {
+      let changed = false;
       for (const [id, entry] of _registry) {
          if (!pcheck(entry.player)) {
             _registry.delete(id);
+            changed = true;
          }
       }
+      if (changed) _version++;
    },
 
    init() {
