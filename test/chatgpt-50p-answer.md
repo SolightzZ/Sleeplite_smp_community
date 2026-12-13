@@ -380,4 +380,20 @@ P1:
 
 ## ผลตรวจหลังแก้
 
-(รอ Task 6: คำสั่งที่รันจริงและผลต่อคำสั่ง)
+ผล interim ระหว่างแก้ทีละแถว (Task 6 จะเติมผลชุดตรวจเต็ม):
+
+- แถว 1 Registry snapshot: `node test/unit.js registry` ผ่าน 9/9 (เพิ่ม 3 test ปักพฤติกรรม copy/เก็บผลข้าม remove/เห็น add กลางติ๊ก) bench `registry-50x10` ลดจาก avg 2.00 ms / max 8.03 ms เป็น avg 0.10–0.12 ms / max 0.13–0.15 ms (เวลา Node ใต้ mock)
+- แถว 3 Interval offset: `node test/unit.js interval` ผ่าน 3/3 (test เดิมแดงก่อนแก้ที่ [4,8] เปลี่ยนเป็น [3,7] และ [1,5] ตาม offset) test โมดูลที่กระทบผ่าน: flashlight 19/19, welcome 10/10, AFKCinematic 34/34, perf.bench 9/9
+- แถว 7 JobQueue exception isolation: `node test/unit.js jobQueue` ผ่าน 10/10 (เพิ่ม test job ที่ `breakBlock` โยน ต้อง cleanup+pop และ job ถัดไปประมวลผลจบในรอบเดียวกัน) veinMiner 16/16, treeCapitator 17/17
+- bench `players-50` หลังแก้หลายรอบอยู่ราว avg 0.55–0.62 ms เทียบ baseline 0.46 ms (ก่อนแก้เคยวัดได้ถึง 1.06 ms ในรอบเดียวกันของเครื่อง — noise ของ mock สูง ไม่สรุปเป็น TPS)
+- หมายเหตุ commit: โค้ดต้นทางของแถว 1 และ 3 commit แยกเฉพาะไฟล์แล้ว ส่วนแถว 7 อยู่ใน working tree ยังไม่ commit เพราะไฟล์ `shared/jobQueue/tick-loop.js` เป็นงาน restructure ที่ยัง untracked ของผู้ใช้ (ดูคำอธิบายในรายงานสรุป) และไฟล์ test ใต้ `test/units/` ทั้งชุดเป็น untracked ในสถานะ repo ปัจจุบัน
+
+ผลชุดตรวจสุดท้าย (รันสด 2026-12-13 ขั้น Task 6):
+
+- `npm run check` — ผ่าน: `OK: no unknown name in the checked packs.` (รวม eslint ที่ `package.json` เรียกก่อน apicheck) ตรวจ 281 ไฟล์กลุ่ม `@minecraft/server 2.13.0-beta` ไม่มีชื่อ API ไม่รู้จัก
+- `npm run mirror` — ผ่าน: `Mirror ok: every test imports a real behavior_packs/ file.`
+- `npm run leakcheck` — ผ่าน: `OK: no leak.` (join/leave วนซ้ำ listener/timer/registry ไม่โต)
+- `node test/unit.js --record` — ผ่านทั้งชุด: PASS 256/256 ไฟล์ ดู `temp/test-record.md`
+- `npm run bench` รอบสุดท้าย — `OK: all scenarios measured.` แถวสำคัญ: `players-50` avg 0.41 ms / max 0.47 ms (baseline ก่อนแก้ 0.46/0.80 ms, เวลา Node ใต้ mock มี noise ระหว่างรอบ), `registry-50x10` avg 0.10 ms / max 0.12 ms เทียบก่อนแก้แถว 1 avg 2.00 ms / max 8.03 ms, `cache-200x40` avg 9.91 ms
+
+ข้อจำกัดที่ต้องแจ้ง: ยังไม่ได้ทดสอบในเกมจริงด้วย 50 คน ตัวเลข mock ไม่ใช่ TPS การพิสูจน์สุดท้ายต้องใช้ IngameQA BP บน BDS ตาม `behavior_packs/IngameQA BP/README.md` (ต้องมีคนจริงในเซิร์ฟเวอร์)
