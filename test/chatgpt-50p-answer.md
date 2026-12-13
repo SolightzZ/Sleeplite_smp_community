@@ -339,11 +339,44 @@ if (++budgetChecked % 4 === 0 &&
 
 ## ข้อเสนอ P0/P1
 
-(รอ Task 4: แตกข้อเสนอเรียง P0 ก่อน P1 พร้อมไฟล์:บรรทัดที่อ้าง)
+หมายเหตุบรรทัด: ตัวเลขบรรทัดที่ ChatGPT อ้างในคำตอบดิบเป็นบรรทัดในไฟล์ prompt (606 บรรทัด) ไม่ใช่บรรทัดในไฟล์ต้นฉบับ ตารางคัดกรองด้านล่างแปลงกลับเป็นบรรทัดจริงในไฟล์ต้นฉบับวันที่ 2026-12-13 แล้ว
+
+P0:
+
+1. P0-01 Registry Snapshot ต่อติ๊ก ลดการวนซ้ำและ `pcheck` ซ้ำ คง contract เดิมของ `getPlayers()`/`getEntries()` (คืน copy) และเพิ่ม snapshot getter สำหรับ caller เฉพาะติ๊ก
+2. P0-02 เพิ่ม offset ให้ `Interval.register()` กระจายงาน periodic ไม่เปลี่ยนความถี่ โดยเฉพาะ tick 20/40 และตารางทดลองลดความถี่ handleIdlePoller 20→40, processWelcomeQueue 5→10
+3. P0-03a JobQueue capacity (`MAX_JOBS_PER_PLAYER=2`, `MAX_JOBS_PER_QUEUE=100` เป็นค่าเริ่มทดสอบ) ปฏิเสธ job ใหม่เมื่อเกิน
+4. P0-03b Timeout/cleanup sweep สำหรับ job หมดอายุที่ยังค้างในคิว
+5. P0-03c Exception isolation ระดับ job ใน `processJobQueue` ไม่ให้ job เดียวหยุดทั้งรอบ
+
+P1:
+
+6. P1-01a เลิกสร้าง Array จาก `getContainerItems()` ทุกครั้ง เพิ่ม API วน container/รับ callback
+7. P1-01b เปลี่ยน player dynamic property cache จาก string key เป็น nested Map
+8. P1-02 รวมการส่ง broadcast สำหรับข้อความเดียวกันทุกคน ลด `runCommand`/ส่งรายคนซ้ำ
+9. P1-03 เปลี่ยน interval loop เป็น bucket/timing wheel
+10. ตรวจ architecture เพิ่ม: router/event lifecycle, persistence, entity scanning, scoreboard, forms (หัวข้อ 3 ในคำตอบ)
+11. ไฟล์ test ที่ ChatGPT เสนอไว้ที่ root `test/` (`registry-snapshot.test.js` ฯลฯ)
 
 ## ตารางคัดกรอง
 
-(รอ Task 4: คอลัมน์ ข้อเสนอ | ไฟล์:บรรทัดจริง | ตัดสิน | เหตุผล | test ที่พิสูจน์ | ต้อง sync Economy copy)
+ตรวจ API เพิ่มเติม: ข้อที่รับทั้งสามข้อไม่ใช้ชื่อ API ใหม่ของ Minecraft เลย — ใช้ `system.currentTick` ที่มีอยู่แล้วใน `shared/cache.js:14` และโครงสร้างเดิมทั้งหมด จึงไม่มีความเสี่ยงชื่อ API ผิดใน `2.13.0-beta` (Task 6 จะยืนยันด้วย `npm run check` อีกครั้ง)
+
+| # | ข้อเสนอ | ไฟล์:บรรทัดจริง (2026-12-13) | ตัดสิน | เหตุผล | test ที่พิสูจน์ | Sync Economy copy |
+|---|---|---|---|---|---|---|
+| 1 | P0-01 Registry snapshot ต่อติ๊กแบบ version-aware (`system.currentTick` + เวอร์ชัน registry เปลี่ยนเมื่อ add/remove/sweep) คง contract คืน copy ของ `getPlayers()`/`getEntries()` | `events/registry.js:28-48` (getEntries/getPlayers), `:50-56` (sweep), `:67-69` (รอบ 600 ติ๊ก) | **รับ** | โค้ดจริงตรงคำอธิบาย เปลี่ยนเฉพาะชั้นใน registry พฤติกรรมเดิมคงอยู่เพราะ add/remove ทำให้ snapshot เก่าใช้ไม่ได้ทันทีในติ๊กเดียวกัน ไม่ migrate caller ไปใช้ snapshot ตรงในรอบนี้ | `registry.test.js` เพิ่ม test: ผลลัพธ์ที่เก็บไว้ไม่เปลี่ยนหลัง remove/แก้ array ที่ได้มา, เรียกซ้ำในติ๊กเดียวกันได้เนื้อหาเดิม, add กลางติ๊กเห็นทันที + bench `registry-50x10` | ไม่ต้อง — `registry.js` ไม่มีสำเนา byte-identical ใน Economy |
+| 2 | P0-01 ส่วน migrate caller ทุกตัวไปใช้ snapshot ตรง | caller หลายไฟล์ (เช่น `protection/core/protection.js`) | คัดออก (เลื่อน) | snapshot ค้างตามอายุติ๊ก ผู้เล่นที่ออกกลางติ๊กยังอยู่ใน snapshot ต้อง audit ทีละ caller ว่าใช้ต่อในติ๊กเดียวกันเท่านั้นจริง ซึ่งหลักฐานใน prompt ไม่ครอบคลุม | — | — |
+| 3 | P0-02 เพิ่ม offset parameter ให้ `Interval.register(fn, ticks, offset)` และกำหนด phase ใน router โดยไม่เปลี่ยนความถี่ | `events/interval.js:7-9`, `router/System.RunInterval.js:14-23` | **รับ** | counter เริ่ม 0 ทุกตัวจริงตามโค้ด การเปลี่ยน offset ไม่เปลี่ยนจำนวนครั้งต่อช่วงยาว test แยกพฤติกรรมเดิม/ใหม่ได้ | `interval.test.js` เพิ่ม test offset: ครั้งแรกที่ยิงต่างกันแต่จำนวนครั้งใน 8 ติ๊กเท่ากันที่ interval 4 | ไม่ต้อง — `events/interval.js` ไม่อยู่ในกฎสำเนา byte-identical |
+| 4 | P0-02 ลดความถี่ handleIdlePoller 20→40 และ processWelcomeQueue 5→10 | `router/System.RunInterval.js:15,20` | **คัดออก** | เปลี่ยนพฤติกรรมที่ผู้ใช้เห็น (AFK detection ช้าลง, ข้อความต้อนรับช้าลง) ChatGPT ระบุเองว่าต้องตรวจเงื่อนไขก่อน และไม่มีหลักฐานจากโค้ดโมดูลใน prompt | — | — |
+| 5 | P0-03a เพิ่ม queue capacity 2 ต่อผู้เล่น / 100 ต่อคิวที่ `pushJob` | `shared/jobQueue.js:62` (facade pushJob) | **คัดออก** | มีอยู่แล้วที่ชั้น caller: `veinMiner/core/events.js:18-21` และ `treeCapitator/core/events.js:20-23` เช็ค `maxGlobalJobs` (16 ทั้งคู่) และ `maxJobsPerPlayer` (1 ทั้งคู่) ก่อน push จาก `veinMiner/config.js:4-5` และ `treeCapitator/config.js:4-5` ตัวเลข 2/100 ของ ChatGPT ไม่ได้มาจาก benchmark และต่ำกว่าค่าจริงของระบบ (global 16 ต่อโมดูล) | test โมดูลเดิมของทั้งสองแพ็กย่อย | ไม่แตะ `shared/jobQueue.js` ในข้อนี้ |
+| 6 | P0-03b sweep job หมดอายุทั้งคิวทุกติ๊ก | `shared/jobQueue.js:168` (timeout เช็คเมื่อ visit) | **คัดออก** | คิวถูก cap ที่ caller 16 ต่อโมดูลและ timeout 200/400 ติ๊ก (`treeCapitator/config.js:6`, `veinMiner/config.js:6`) การกวาดทั้งคิวทุกติ๊กเพิ่มงาน O(queue) ทุกติ๊กโดยไม่มีหลักฐานว่าคิวค้างจริงในระดับนี้ | — | — |
+| 7 | P0-03c exception isolation ระดับ job: job ที่โยน exception ให้ cleanup + pop ออกแล้วทำ job ถัดไปในรอบเดียวกัน try/catch ครอบรอบคงไว้ | `shared/jobQueue.js:141-205` (loop หลัก), catch ครอบรอบ `:203-205` | **รับ** | ของจริง: exception จาก `breakBlock`/`advanceScan` ของ job เดียวออกจาก loop ทั้งรอบและ cursor ไม่ขยับ job เสียตัวเดิมจะถูกหยิบใหม่ทุกติ๊กจนหมดอายุ (200/400 ติ๊ก) ขวาง job อื่นทั้งโมดูล การแยก catch ราย job ไม่เปลี่ยนพฤติกรรมกรณีปกติ | `jobQueue.test.js` เพิ่ม test: `breakBlock` โยนเฉพาะ job แรก ต้อง cleanup+pop job แรกและ job ที่สองยังถูกประมวลผลจบในรอบเดียวกัน | ไม่ต้อง — `Economy-Addon/scripts/shared/jobQueue.js` (1,471 ไบต์) เป็นไฟล์คนละเนื้อหากับแพ็กหลัก (6,893 ไบต์) โดยตั้งใจ ไม่ใช่สำเนา byte-identical |
+| 8 | P1-01a API วน container แทนสร้าง Array ใน `getContainerItems()` | `shared/cache.js:76-82` | **คัดออก** | prompt ไม่มี call site ที่เรียกซ้ำในติ๊กเดียวกันเลย เพิ่ม API surface โดยไม่รู้ caller ขัด YAGNI รอหลักฐาน call site จริง | — | ถ้าทำต้อง sync (ไม่ทำ) |
+| 9 | P1-01b nested Map สำหรับ player dynamic property cache | `shared/cache.js:99-106` | **คัดออก** | ผลต่างเป็น string concat ราคาถูกต่อครั้ง เสี่ยงทำ cache invalidation พัง และถ้าแตะไฟล์นี้ต้อง sync Economy ทุกไบต์โดยไม่มีหลักฐานว่าคุ้ม | `cache.test.js` เดิม (ไม่แก้) | ใช่ถ้าทำ (ไม่ทำ) |
+| 10 | P1-02 broadcast รวมการส่งข้อความ/`runCommand` | wrapper ใน `shared/cache.js` เท่านั้น | **คัดออก** | ChatGPT ระบุเองว่าไม่มี call site ของ broadcast/form/command ในหลักฐานชุดนี้ จึงยังไม่ควรแก้ implementation | — | — |
+| 11 | P1-03 timing wheel แทนการวน `_intervals` ทุกติ๊ก | `events/interval.js:11-21` | **คัดออก** | ChatGPT ระบุเองว่ามี callback เพียง 10 ตัว overhead ต่ำกว่าความซับซ้อนที่จะเพิ่ม ข้อ 3 (offset) ให้ประโยชน์หลักโดยไม่เปลี่ยนโครง loop | — | — |
+| 12 | ตรวจ architecture เพิ่ม (router lifecycle, persistence, entity scan, scoreboard, forms) | ไม่มีไฟล์เหล่านี้ใน prompt | **คัดออก (นอกขอบเขตชุดนี้)** | เป็นงานสืบสวนต้องส่งโค้ด `module/`, `router/`, persistence ชุดใหม่ก่อนจึงระบุบรรทัดได้ ไม่ใช่การแก้จากหลักฐานปัจจุบัน | — | — |
+| 13 | ไฟล์ test ที่ ChatGPT เสนอไว้ที่ root `test/*.test.js` | — | **คัดออก (ย้ายที่)** | โครงโปรเจกต์บังคับ test อยู่ใต้ `test/units/` แบบ mirror (`npm run mirror` ตรวจ) แทนด้วย test เพิ่มในไฟล์ mirror เดิมของแต่ละโมดูลและ bench scenario | ตามแถว 1, 3, 7 | — |
 
 ## ผลตรวจหลังแก้
 
