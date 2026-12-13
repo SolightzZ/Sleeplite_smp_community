@@ -120,6 +120,11 @@ function main() {
    }
 
    const out = outPathArg();
+   const answerPath = path.join(__dirname, 'chatgpt-50p-answer.md');
+   if (path.resolve(out) === answerPath) {
+      console.error('chatgpt-50p: refusing to overwrite test/chatgpt-50p-answer.md');
+      return 1;
+   }
    fs.writeFileSync(out, buildPrompt(sources));
    console.log('OK: wrote ' + path.relative(ROOT, path.resolve(out)).split(path.sep).join('/'));
    return 0;
