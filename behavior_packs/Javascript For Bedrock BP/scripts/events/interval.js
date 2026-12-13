@@ -4,8 +4,10 @@ import { logError } from './logger.js';
 const _intervals = [];
 
 export const Interval = {
-   register(fn, ticks) {
-      _intervals.push({ fn, ticks, counter: 0 });
+   register(fn, ticks, offset = 0) {
+      // Offset only shifts the phase of the first run; the rate is unchanged.
+      const phase = ticks > 0 ? ((offset % ticks) + ticks) % ticks : 0;
+      _intervals.push({ fn, ticks, counter: phase });
    },
 
    tick() {

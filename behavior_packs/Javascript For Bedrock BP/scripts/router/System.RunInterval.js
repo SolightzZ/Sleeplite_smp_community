@@ -11,13 +11,15 @@ import { magnetTick } from '../module/magNet/core/loop.js';
 import { MagnetConfig } from '../module/magNet/config.js';
 import { Interval } from '../events/interval.js';
 
-Interval.register(FlashlightRunInterval, 2);
-Interval.register(handleIdlePoller, 20);
+// Offsets spread periodic work across ticks (rates unchanged) so the
+// 20- and 40-tick jobs no longer all land on the same tick.
+Interval.register(FlashlightRunInterval, 2, 1);
+Interval.register(handleIdlePoller, 20, 3);
 Interval.register(processJobs, 1);
 Interval.register(processVeinJobs, 1);
 Interval.register(() => cinematicScheduler.tick(), 1);
-Interval.register(processTimers, 20);
-Interval.register(processWelcomeQueue, 5);
+Interval.register(processTimers, 20, 10);
+Interval.register(processWelcomeQueue, 5, 2);
 Interval.register(processActiveAnimations, 5);
-Interval.register(renderBorderParticles, 40);
+Interval.register(renderBorderParticles, 40, 15);
 Interval.register(magnetTick, MagnetConfig.TICK_SPEED);
