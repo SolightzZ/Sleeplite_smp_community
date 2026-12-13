@@ -5,7 +5,7 @@ import { CFG } from '../config.js';
 import { ORE_DROP, PICKAXE_BREAKS } from '../data/ores.js';
 import { JobQueue } from './queue.js';
 import { pcheck } from './../../../shared/player.js';
-import { scanVein } from './scanner.js';
+import { createVeinScan, stepVeinScan } from './scanner.js';
 
 export const VeinMiner = (event) => {
    const player = event.player;
@@ -33,10 +33,14 @@ export const VeinMiner = (event) => {
    const startKey = getDimLocKey(dimId, loc.x, loc.y, loc.z);
    if (JobQueue.isPending(startKey)) return;
 
-   const res = scanVein(block, targetId);
-   const locations = res.locations;
+   // Read only a small slice now; the processor finishes the scan over the
+   // next ticks so a wide vein never stalls the block-break event.
+   const scan = createVeinScan(block, targetId);
+   stepVeinScan(scan);
+
+   const locations = scan.locations;
    const count = locations.length;
-   if (count <= 1) return;
+   if (count <= 1 && scan.done) return;
 
    for (let i = 0; i < count; i++) {
       const l = locations[i];
@@ -56,6 +60,8 @@ export const VeinMiner = (event) => {
       dropTypeId: dropId,
       pickaxeTypeId: pickaxeId,
       locations: locations,
+      scan: scan.done ? null : scan,
+      pendingMarked: count,
       index: 1,
       startTick: system.currentTick,
       fortuneLevel: enc.fortune,

@@ -31,30 +31,40 @@ export function findDoubleChestPartner(block) {
    return null;
 }
 
-export function findItemInChest(block) {
-   const inv = cache.getComponent(block, 'inventory');
-   if (!inv) return null;
+const readEnchantments = (item) => {
+   try {
+      const comp = cache.getEnchantable(item);
+      if (!comp) return [];
+      return Array.from(comp.getEnchantments()).map((e) => ({ id: e.type.id, level: e.level }));
+   } catch {
+      return [];
+   }
+};
 
-   const container = inv.container;
+const enchantKey = (enchantments) =>
+   enchantments
+      .map((e) => `${e.id}:${e.level}`)
+      .sort()
+      .join(',');
+
+// Count items in one container, separate for each enchantment set.
+// The key is `typeId|enchantKey`, so plain and enchanted items never merge.
+export function countItemsInContainer(container) {
    const counts = new Map();
+   if (!container) return counts;
 
    for (let i = 0, len = container.size; i < len; i++) {
       const item = container.getItem(i);
       if (!item) continue;
       if (item.typeId === CONFIG.DIAMOND_ID) continue;
 
-      const existing = counts.get(item.typeId);
+      const enchantments = readEnchantments(item);
+      const key = `${item.typeId}|${enchantKey(enchantments)}`;
+      const existing = counts.get(key);
       if (existing) {
          existing.amount += item.amount;
       } else {
-         const enchComp = cache.getEnchantable(item);
-         const enchantments = [];
-         if (enchComp) {
-            for (const e of enchComp.getEnchantments()) {
-               enchantments.push({ id: e.type.id, level: e.level });
-            }
-         }
-         counts.set(item.typeId, {
+         counts.set(key, {
             typeId: item.typeId,
             amount: item.amount,
             enchantments: enchantments.length > 0 ? enchantments : undefined,
@@ -62,6 +72,10 @@ export function findItemInChest(block) {
       }
    }
 
+   return counts;
+}
+
+const bestEntry = (counts) => {
    let best = null;
    for (const entry of counts.values()) {
       if (entry.amount < CONFIG.ITEMS_PER_SLOT) continue;
@@ -69,28 +83,19 @@ export function findItemInChest(block) {
          best = entry;
       }
    }
-
    return best;
+};
+
+export function findItemInChest(block) {
+   const inv = cache.getComponent(block, 'inventory');
+   if (!inv) return null;
+
+   return bestEntry(countItemsInContainer(inv.container));
 }
 
 export function findItemInContainer(container) {
-   const counts = new Map();
-   for (let i = 0, len = container.size; i < len; i++) {
-      const item = container.getItem(i);
-      if (!item) continue;
-      if (item.typeId === CONFIG.DIAMOND_ID) continue;
-      counts.set(item.typeId, (counts.get(item.typeId) ?? 0) + item.amount);
-   }
-   let best = null;
-   let bestType = null;
-   for (const [typeId, amount] of counts) {
-      if (amount < CONFIG.ITEMS_PER_SLOT) continue;
-      if (!best || amount > best) {
-         best = amount;
-         bestType = typeId;
-      }
-   }
-   return bestType;
+   const best = bestEntry(countItemsInContainer(container));
+   return best ? best.typeId : null;
 }
 
 export function getPlayerContainer(player) {

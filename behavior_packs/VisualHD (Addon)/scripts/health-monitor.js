@@ -106,11 +106,14 @@ class XHealthMonitor {
    drainHeartbeats(playerMap) {
       if (this.heartbeatingPlayers.size === 0) return;
 
-      let processed = 0;
+      // Decrement every cooldown each call, but play at most
+      // MAX_HEARTBEATS_PER_TICK sounds; breaking early would starve
+      // players past the cap (their cooldowns would never tick down).
+      let played = 0;
       for (const [playerId, data] of this.heartbeatingPlayers) {
-         if (processed++ >= MAX_HEARTBEATS_PER_TICK) break;
          data.cooldown--;
-         if (data.cooldown > 0) continue;
+         if (data.cooldown > 0 || played >= MAX_HEARTBEATS_PER_TICK) continue;
+         played++;
 
          const player = playerMap.get(playerId);
          if (!getValid(player)) {

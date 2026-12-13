@@ -88,8 +88,10 @@ class ApiCache {
    }
 
    setDynamicProperty(key, value) {
+      // World first: a rejected write must not poison the tick cache.
+      const result = world.setDynamicProperty(key, value);
       _dynCache.set(key, value);
-      return world.setDynamicProperty(key, value);
+      return result;
    }
 
    getPlayerDynamicProperty(player, key) {
@@ -103,8 +105,10 @@ class ApiCache {
 
    setPlayerDynamicProperty(player, key, value) {
       const k = `${player.id} ${key}`;
+      // World first: a rejected write must not poison the tick cache.
+      const result = player.setDynamicProperty(key, value);
       _playerDynCache.set(k, value);
-      return player.setDynamicProperty(key, value);
+      return result;
    }
 
    getPlayers() {
@@ -141,7 +145,7 @@ class ApiCache {
     }
 
    sendMessage(entity, message) {
-      if (!entity) return;
+      if (!entity || !entity.isValid) return;
       entity.sendMessage(message);
    }
 
@@ -169,6 +173,12 @@ class ApiCache {
 
    createItemStack(typeId, amount = 1) {
       return new ItemStack(typeId, amount);
+   }
+
+   getOrCreateObjective(id, displayName = id) {
+      const existing = world.scoreboard.getObjective(id);
+      if (existing) return existing;
+      return world.scoreboard.addObjective(id, displayName);
    }
 
    runCommand(dimension, command) {

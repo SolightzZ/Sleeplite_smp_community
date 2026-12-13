@@ -1,5 +1,5 @@
 import { BlockPermutation } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { BLOCK_AIR, LIGHT_BLOCK, LIGHT_LEVEL } from '../config.js';
 
 let _airPerm;

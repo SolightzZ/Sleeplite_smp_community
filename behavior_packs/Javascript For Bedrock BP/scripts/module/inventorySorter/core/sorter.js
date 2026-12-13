@@ -1,10 +1,9 @@
 import { cache } from '../../../shared/cache.js';
 import { ColorCodes, INVENTORY_SLOTS, msgContainerEmpty, msgLookAtChest, msgNoInventory, msgNotContainer, msgPlayerInvalid, msgSortResult, msgSorted } from '../config.js';
-import { applyChessPattern, applyColumnPattern, applyLinePattern } from '../patterns/patterns.js';
+import { applyChessPattern, applyColumnPattern, applyLinePattern } from '../utils/patterns.js';
 import { isContainerSorted, sortAndMergeItems, writeContainerDiff } from '../utils/container.js';
-import { getItemMaterialGroup } from '../utils/item.js';
+import { compareItemsByMode, getItemMaterialGroup } from '../utils/item.js';
 import { formatBlockName } from '../utils/formatter.js';
-import { compareItemsByMode } from '../utils/item.js';
 import { normalizeMode } from '../utils/mode.js';
 import { pcheck } from './../../../shared/player.js';
 

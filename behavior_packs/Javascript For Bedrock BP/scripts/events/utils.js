@@ -1,22 +1,17 @@
-import { logError } from './logger.js';
+import { guard } from '../shared/errorHandler.js';
 
-export function runEventHandlers(tag, handlers, event) {
+function runHandlers(tag, handlers, event, stopOnCancel) {
    for (let i = 0; i < handlers.length; i++) {
-      try {
-         handlers[i](event);
-      } catch (error) {
-         logError(tag, `${handlers[i]?.name || `anonymous[${i}]`} error`, error);
-      }
+      const label = `${handlers[i]?.name || `anonymous[${i}]`} error`;
+      guard(tag, label, () => handlers[i](event));
+      if (stopOnCancel && event.cancel) return;
    }
 }
 
+export function runEventHandlers(tag, handlers, event) {
+   runHandlers(tag, handlers, event, false);
+}
+
 export function runEventHandlersWithCancel(tag, handlers, event) {
-   for (let i = 0; i < handlers.length; i++) {
-      try {
-         handlers[i](event);
-      } catch (error) {
-         logError(tag, `${handlers[i]?.name || `anonymous[${i}]`} error`, error);
-      }
-      if (event.cancel) return;
-   }
+   runHandlers(tag, handlers, event, true);
 }

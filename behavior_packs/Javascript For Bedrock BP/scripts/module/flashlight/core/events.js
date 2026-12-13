@@ -1,4 +1,4 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { pcheck } from '../../../shared/player.js';
 import { isFlashlightHeld } from './held.js';
 import { removeLightBlock } from './player-light.js';

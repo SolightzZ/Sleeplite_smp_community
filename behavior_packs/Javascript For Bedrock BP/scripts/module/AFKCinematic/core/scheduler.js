@@ -4,8 +4,8 @@ import { CONFIG } from '../config.js';
 import { getCameraFrame } from './afk.js';
 import { tickBlockCache } from './block.js';
 import { playerStates } from './state.js';
-import { hasMoved, refreshBaseline } from './stateManager.js';
-import { logError } from '../../../events/logger.js';
+import { hasMoved, refreshBaseline } from './state-manager.js';
+import { logError } from '../../../shared/logger.js';
 import { pcheck } from './../../../shared/player.js';
 
 function getPlayerById(playerId) {

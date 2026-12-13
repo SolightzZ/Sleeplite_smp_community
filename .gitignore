@@ -31,3 +31,17 @@ FLOW.md
 CONTRIBUTING.md
 README-AGENTS.md
 .openclaude
+# test output
+# Type files for declared old versions are stored in bedrocknpm-data so a
+# fresh clone can run npm run check offline. Only beta builds that come
+# from node_modules stay ignored.
+test/bedrocknpm-data/server-2.13.0-beta*.d.ts
+test/bedrocknpm-data/server-ui-2.5.0-beta*.d.ts
+test/changelog-data/
+test/flowchart-data/
+test/scriptapi-data/
+test/structure-data/
+test/bedrockdev-data/
+/temp/
+test/bedrocknpm-data/
+test/gpt-data/

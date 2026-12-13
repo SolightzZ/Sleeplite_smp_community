@@ -1,8 +1,8 @@
 import { ActionFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
-import { isAdmin } from '../utils/permission.js';
-import { showForm } from '../utils/ui.js';
+import { isAdmin } from '../../../shared/player.js';
+import { showForm } from './helpers.js';
 import { pcheck } from './../../../shared/player.js';
 import { adminpanel } from './admin-panel.js';
 import { note } from './patch-note-menu.js';

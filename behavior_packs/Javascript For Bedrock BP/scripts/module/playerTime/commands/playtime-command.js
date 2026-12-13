@@ -1,9 +1,9 @@
 import { CommandPermissionLevel, CustomCommandStatus, system } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { pcheck } from '../../../shared/player.js';
-import { PlayerTimeStorage } from '../PlayerTimeStorage.js';
-import { formatPlayTime } from '../PlayerTimeUtils.js';
+import { PlayerTimeStorage } from '../core/database.js';
+import { formatPlayTime } from '../utils/play-time.js';
 
 const TOP_LIMIT = 10;
 const MEDALS = ['§e#1', '§7#2', '§6#3'];

@@ -1,4 +1,4 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { Registry } from '../../../events/registry.js';
 import { pcheck } from '../../../shared/player.js';
 import { BATCH_MAX_SIZE, BATCH_MIN_SIZE, TICK_RECONCILE, TICK_TARGET_LATENCY } from '../config.js';

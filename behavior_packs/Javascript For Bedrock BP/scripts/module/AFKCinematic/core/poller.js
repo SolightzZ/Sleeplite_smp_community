@@ -1,12 +1,11 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { Registry } from '../../../events/registry.js';
 import { cache } from '../../../shared/cache.js';
 import { cloneVec3 } from '../utils/math.js';
 import { pcheck } from './../../../shared/player.js';
 import { startAfk, stopAfk } from './afk.js';
 import { cinematicScheduler } from './scheduler.js';
-import { playerStates } from './state.js';
-import { ensureState, hasMoved, refreshBaseline } from './stateManager.js';
+import { ensureState, hasMoved, refreshBaseline } from './state-manager.js';
 
 export function handleIdlePoller() {
    try {
@@ -54,16 +53,6 @@ export function handleIdlePoller() {
       }
    } catch (error) {
       logError('AFKCinematic', 'handleIdlePoller', error);
-   }
-}
-
-export function playerLeaveAfk(playerId) {
-   try {
-      if (!playerId) return;
-      cinematicScheduler.dequeue(playerId);
-      playerStates.delete(playerId);
-   } catch (error) {
-      logError('AFKCinematic', 'playerLeaveAfk', error);
    }
 }
 

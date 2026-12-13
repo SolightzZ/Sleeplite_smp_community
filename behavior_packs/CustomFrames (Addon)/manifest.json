@@ -4,8 +4,8 @@
       "name": "Custom Paintings (Addon)",
       "description": "Custom Frames Behavior Pack",
       "uuid": "af7eb96a-9cbc-4eab-845e-d2f7bbeb4d94",
-      "version": [1, 6, 0],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 6, 1],
+      "min_engine_version": [1, 26, 70]
    },
 
    "modules": [
@@ -15,12 +15,12 @@
          "language": "javascript",
          "uuid": "5a76dff2-1da1-44f7-adf0-746c6a4479c2",
          "entry": "scripts/CustomFrames.js",
-         "version": [1, 6, 0]
+         "version": [1, 6, 1]
       },
       {
          "type": "data",
          "uuid": "a0f00a38-f167-4a34-8e69-d3409e3acae1",
-         "version": [1, 6, 0]
+         "version": [1, 6, 1]
       }
    ],
 

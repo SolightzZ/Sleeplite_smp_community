@@ -1,11 +1,14 @@
-import { ActionFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
+import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
+import { showForm } from '../../../shared/form.js';
 import { Config, halfZoneSize } from '../config.js';
 import { showBorder } from '../core/borders.js';
 import { zoneDatabase } from '../core/database.js';
-import { adminDeleteZone, adminTeleport, createZone, deleteZone, manageFlags, manageMembers, uiLockSet } from '../core/protection.js';
-import { pcheck } from './../../../shared/player.js';
+import { uiLockSet } from '../core/state.js';
+import { applyMemberChange, commitAdminDeleteZone, commitAdminTeleport, commitCreateZone, commitDeleteZone, getMemberChangeOptions, getZoneFlags, prepareAdminZoneList, prepareCreateZone, prepareDeleteZone, setZoneFlags } from '../core/protection.js';
+import { isFormValid } from '../utils/helpers.js';
+import { isAdmin, pcheck } from './../../../shared/player.js';
 
 // สร้างเนื้อหาเมนู
 const buildMenuBody = (player) => {
@@ -43,10 +46,125 @@ const buildMenuBody = (player) => {
    return bodyLines.join('\n');
 };
 
+// ฟอร์มยืนยันและฟอร์มตั้งค่าทั้งหมดอยู่ที่นี่ core คืนเฉพาะข้อมูลและรับค่าที่ผู้ใช้เลือก
+const askCreateConfirm = async (player) => {
+   const form = new ActionFormData()
+      .title('สร้างโพรเทค')
+      .body(`คุณต้องการสร้างโพรเทคขนาด ${Config.ZoneSize}x${Config.ZoneSize} ที่นี่หรือไม่?\nต้องใช้ Diamond Block 1 บล็อก`)
+      .button('ตกลง', 'textures/ui/check')
+      .button('ยกเลิก', 'textures/ui/cancel');
+   const response = await showForm(form, player, 'Protection', 'askCreateConfirm');
+   return !!response && isFormValid(player, response) && response.selection === 0;
+};
+
+// ยืนยันการลบสองชั้น
+const askDeleteConfirm = async (player) => {
+   const firstform = new ActionFormData();
+   firstform.title('ลบโพรเทค');
+   firstform.body('คุณแน่ใจหรือไม่ว่าต้องการลบโพรเทคนี้');
+   firstform.button('ตกลง', 'textures/ui/check');
+   firstform.button('ยกเลิก', 'textures/ui/cancel');
+
+   const firstResponse = await showForm(firstform, player, 'Protection', 'askDeleteConfirm 1');
+   if (!firstResponse || firstResponse.canceled) {
+      cache.playSound(player, 'block.false_permissions');
+      return false;
+   }
+   if (firstResponse.selection !== 0) return false;
+
+   const secondform = new ActionFormData();
+   secondform.title('ยืนยันอีกครั้ง');
+   secondform.body('กรุณายืนยันอีกครั้งเพื่อลบโพรเทค');
+   secondform.button('ตกลง', 'textures/ui/check');
+   secondform.button('ยกเลิก', 'textures/ui/cancel');
+
+   const secondResponse = await showForm(secondform, player, 'Protection', 'askDeleteConfirm 2');
+   if (!secondResponse || secondResponse.canceled) {
+      cache.playSound(player, 'block.false_permissions');
+      return false;
+   }
+   if (secondResponse.selection !== 0) return false;
+
+   return true;
+};
+
+const createZoneFlow = async (player) => {
+   const zone = prepareCreateZone(player);
+   if (!zone) return;
+   if (await askCreateConfirm(player)) commitCreateZone(player, zone);
+};
+
+const deleteZoneFlow = async (player) => {
+   if (!prepareDeleteZone(player)) return;
+   if (await askDeleteConfirm(player)) commitDeleteZone(player);
+};
+
+const manageMembersFlow = async (player) => {
+   const otherPlayerNames = getMemberChangeOptions(player);
+   if (!otherPlayerNames) return;
+
+   const modalForm = new ModalFormData()
+      .title('จัดการสมาชิก')
+      .dropdown('การดำเนินการ', ['เพิ่มสมาชิก', 'ลบสมาชิก'], { defaultValueIndex: 0 })
+      .dropdown('ผู้เล่น', otherPlayerNames.length ? otherPlayerNames : ['ไม่มีผู้เล่น'], { defaultValueIndex: 0 });
+
+   const response = await showForm(modalForm, player, 'Protection', 'manageMembersFlow');
+   if (!response || !isFormValid(player, response)) return;
+
+   applyMemberChange(player, response.formValues[0], otherPlayerNames[response.formValues[1]]);
+};
+
+const manageFlagsFlow = async (player) => {
+   const flags = getZoneFlags(player);
+   if (!flags) return;
+
+   const modalForm = new ModalFormData()
+      .title('ตั้งค่าสิทธิ์')
+      .toggle('ทำลายบล็อก', { defaultValue: flags.break ?? true })
+      .toggle('วางบล็อก', { defaultValue: flags.place ?? true })
+      .toggle('ใช้งาน (ประตู/คันโยก)', { defaultValue: flags.interact ?? true })
+      .toggle('เปิด (หีบ/เตา)', { defaultValue: flags.container ?? true })
+      .toggle('PvP ในโพรเทค', { defaultValue: flags.damage ?? false });
+
+   const response = await showForm(modalForm, player, 'Protection', 'manageFlagsFlow');
+   if (!response || !isFormValid(player, response)) return;
+
+   setZoneFlags(player, response.formValues);
+};
+
+const pickAdminZone = async (player, title) => {
+   const owners = prepareAdminZoneList(player);
+   if (!owners) return null;
+
+   const modalForm = new ModalFormData();
+   modalForm.title(title);
+   modalForm.dropdown('เลือกโพรเทค', owners, { defaultValueIndex: 0 });
+
+   const response = await showForm(modalForm, player, 'Protection', 'pickAdminZone');
+   if (!response || !isFormValid(player, response)) return null;
+
+   const selectedIndex = response.formValues[0];
+   if (typeof selectedIndex !== 'number' || selectedIndex < 0 || selectedIndex >= owners.length) {
+      cache.sendMessage(player, `[x] การเลือกไม่ถูกต้อง กรุณาลองใหม่`);
+      return null;
+   }
+   return owners[selectedIndex];
+};
+
+const adminDeleteFlow = async (player) => {
+   const owner = await pickAdminZone(player, 'ลบโพรเทค (แอดมิน)');
+   if (owner) commitAdminDeleteZone(player, owner);
+};
+
+const adminTeleportFlow = async (player) => {
+   const owner = await pickAdminZone(player, 'เทเลพอร์ต (แอดมิน)');
+   if (owner) commitAdminTeleport(player, owner);
+};
+
 // สร้างปุ่ม
 const addButton = (form, text, icon) => form.button(text, icon);
 
-const buildMenuButtons = (form, player, isAdmin) => {
+const buildMenuButtons = (form, player, admin) => {
    const ownsZone = zoneDatabase.zones[player.name];
    const actions = [];
    const zoneCount = Object.keys(zoneDatabase.zones).length;
@@ -56,20 +174,20 @@ const buildMenuButtons = (form, player, isAdmin) => {
          addButton(form, 'สร้างโพรเทค', 'textures/ui/sidebar_icons/addon');
          actions.push(() => {
             cache.playSound(player, 'trial_spawner.charge_activate');
-            createZone(player);
+            return createZoneFlow(player);
          });
       }
 
-      if (isAdmin) {
+      if (admin) {
          addButton(form, 'ลบโพรเทค (แอดมิน)', 'textures/ui/sidebar_icons/promotag');
          addButton(form, 'เทเลพอร์ต (แอดมิน)', 'textures/ui/sidebar_icons/my_characters');
          actions.push(() => {
             cache.playSound(player, 'item.spear.use');
-            adminDeleteZone(player);
+            return adminDeleteFlow(player);
          });
          actions.push(() => {
             cache.playSound(player, 'random.anvil_land');
-            adminTeleport(player);
+            return adminTeleportFlow(player);
          });
       }
    } else {
@@ -80,11 +198,11 @@ const buildMenuButtons = (form, player, isAdmin) => {
 
       actions.push(() => {
          cache.playSound(player, 'block.loom.use');
-         manageFlags(player);
+         return manageFlagsFlow(player);
       });
       actions.push(() => {
          cache.playSound(player, 'block.cartography_table.use');
-         manageMembers(player);
+         return manageMembersFlow(player);
       });
       actions.push(() => {
          cache.playSound(player, 'conduit.activate');
@@ -92,19 +210,19 @@ const buildMenuButtons = (form, player, isAdmin) => {
       });
       actions.push(() => {
          cache.playSound(player, 'item.spear.use');
-         deleteZone(player);
+         return deleteZoneFlow(player);
       });
 
-      if (isAdmin) {
+      if (admin) {
          addButton(form, 'ลบโพรเทค (แอดมิน)', 'textures/ui/sidebar_icons/promotag');
          addButton(form, 'เทเลพอร์ต (แอดมิน)', 'textures/ui/sidebar_icons/my_characters');
          actions.push(() => {
             cache.playSound(player, 'item.spear.use');
-            adminDeleteZone(player);
+            return adminDeleteFlow(player);
          });
          actions.push(() => {
             cache.playSound(player, 'random.anvil_land');
-            adminTeleport(player);
+            return adminTeleportFlow(player);
          });
       }
    }
@@ -119,17 +237,17 @@ export const openMenu = async (player) => {
 
    try {
       cache.playSound(player, 'trial_spawner.charge_activate');
-      const isAdmin = player.hasTag(Config.AdminTag);
+      const admin = isAdmin(player);
       const form = new ActionFormData();
       form.title('Protect | โพรเทค');
 
       form.body(buildMenuBody(player));
       form.divider();
 
-      const actions = buildMenuButtons(form, player, isAdmin);
+      const actions = buildMenuButtons(form, player, admin);
       form.label('                @Sleeplite 2026');
-      const response = await form.show(player);
-      if (response.canceled) {
+      const response = await showForm(form, player, 'Protection', 'openMenu');
+      if (!response || response.canceled) {
          return;
       }
       if (!pcheck(player)) return;

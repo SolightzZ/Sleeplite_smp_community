@@ -5,6 +5,7 @@ export const CFG = {
    maxJobsPerPlayer: 1,
    jobTimeoutTicks: 400,
    playerCooldownMs: 300,
-   tickBudgetMs: 5,
+   scanBudgetMs: 1,
+   tickBudgetMs: 3,
    maxJobsPerTick: 4,
 };

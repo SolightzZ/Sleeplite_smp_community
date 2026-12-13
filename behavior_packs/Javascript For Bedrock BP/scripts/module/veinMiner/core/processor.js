@@ -1,117 +1,66 @@
-import { BlockPermutation, system } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
-import { getBlockSafe } from '../../../shared/block.js';
+import { logError } from '../../../shared/logger.js';
+import { getBlockSafe, getDimLocKey } from '../../../shared/block.js';
 import { getHeldItem } from './../../../shared/player.js';
 import { Durability } from '../../../shared/durability.js';
+import { processJobQueue } from '../../../shared/jobQueue.js';
 import { CFG } from '../config.js';
 import { ORE_XP } from '../data/ores.js';
 import { JobQueue } from './queue.js';
-import { pcheck } from './../../../shared/player.js';
+import { stepVeinScan } from './scanner.js';
 import { finalizeAndCleanupState } from './lifecycle.js';
 
 const NO_XP = [0];
 
-let _airPermutation;
+// The tick loop, guards and budgets live in shared/jobQueue.js; this file
+// only supplies what is specific to vein jobs.
+export const processVeinJobs = () =>
+   processJobQueue(JobQueue, {
+      tag: 'VeinMiner',
+      crashMessage: 'processVeinJobs crash',
+      cfg: CFG,
 
-export const processVeinJobs = () => {
-   const AIR = _airPermutation || (_airPermutation = BlockPermutation.resolve('minecraft:air'));
-   try {
-      const totalJobs = JobQueue.getJobQueueLength();
-      if (totalJobs === 0) {
-         JobQueue.setLastProcessedIndex(0);
-         return;
-      }
-
-      const loadFactor = Math.max(1, Math.floor(totalJobs / 4));
-      const blocksPerTick = Math.max(1, Math.ceil(CFG.blocksPerTickBase / loadFactor));
-      const startTime = Date.now();
-
-      let jobsDone = 0;
-      let budgetChecked = 0;
-      const maxJobs = Math.min(totalJobs, CFG.maxJobsPerTick);
-
-      while (jobsDone < maxJobs && JobQueue.getJobQueueLength() > 0) {
-         if (++budgetChecked % 4 === 0 && Date.now() - startTime > CFG.tickBudgetMs) break;
-         let lastProcessedIndex = JobQueue.getLastProcessedIndex();
-         if (lastProcessedIndex >= JobQueue.getJobQueueLength()) {
-            lastProcessedIndex = 0;
-            JobQueue.setLastProcessedIndex(0);
-         }
-
-         const job = JobQueue.getJob(lastProcessedIndex);
-         if (!job) {
-            JobQueue.popJob(lastProcessedIndex);
-            continue;
-         }
-
-         if (!Array.isArray(job.locations) || typeof job.index !== 'number') {
-            logError('VeinMiner', 'Dropping malformed job', {
-               playerId: job.playerId,
-               targetId: job.targetId,
-               hasLocations: Array.isArray(job.locations),
-               indexType: typeof job.index,
-            });
-
-            finalizeAndCleanupState(job);
-            JobQueue.popJob(lastProcessedIndex);
-            continue;
-         }
-
-         const curTick = system.currentTick;
-
-         if (!pcheck(job.player) || curTick - job.startTick > CFG.jobTimeoutTicks) {
-            finalizeAndCleanupState(job);
-            JobQueue.popJob(lastProcessedIndex);
-            continue;
-         }
-
+      getTool: (job) => {
          const held = getHeldItem(job.player);
-         if (!held || held.typeId !== job.pickaxeTypeId) {
-            finalizeAndCleanupState(job);
-            JobQueue.popJob(lastProcessedIndex);
-            continue;
+         return held && held.typeId === job.pickaxeTypeId ? held : null;
+      },
+
+      // Unfinished scan from the break event: walk a little more, and mark
+      // the new blocks as pending so a second job cannot grab them.
+      advanceScan: (job, { startTime, tickBudgetMs }) => {
+         if (!job.scan || job.scan.done || Date.now() - startTime > tickBudgetMs) return;
+         stepVeinScan(job.scan, CFG.scanBudgetMs);
+
+         const found = job.locations.length;
+         for (let i = job.pendingMarked ?? 0; i < found; i++) {
+            const l = job.locations[i];
+            JobQueue.addPending(getDimLocKey(job.dimension.id, l.x, l.y, l.z));
          }
+         job.pendingMarked = found;
+      },
 
-         let broken = 0;
-         let tickBlocksBroken = 0;
-         let blockBudgetChecked = 0;
-         while (broken < blocksPerTick && job.index < job.locations.length) {
-            if (++blockBudgetChecked % 4 === 0 && Date.now() - startTime > CFG.tickBudgetMs) break;
-            const loc = job.locations[job.index++];
-            if (!loc || typeof loc.x !== 'number') continue;
-            const block = getBlockSafe(job.dimension, loc);
+      breakBlock: (job, loc, AIR) => {
+         const block = getBlockSafe(job.dimension, loc);
+         if (!block || block.typeId !== job.targetId) return false;
 
-            if (block && block.typeId === job.targetId) {
-               const dropAmt = job.fortuneLevel > 0 ? Math.floor(Math.random() * job.fortuneLevel) + 2 : 1;
-                const xpChoices = ORE_XP[job.targetId] || NO_XP;
-               const xpAmt = xpChoices[Math.floor(Math.random() * xpChoices.length)];
+         try {
+            const dropAmt = job.fortuneLevel > 0 ? Math.floor(Math.random() * job.fortuneLevel) + 2 : 1;
+            const xpChoices = ORE_XP[job.targetId] || NO_XP;
+            const xpAmt = xpChoices[Math.floor(Math.random() * xpChoices.length)];
 
-               try {
-                  block.setPermutation(AIR);
-                  job.brokenCount += dropAmt;
-                  job.xpAccumulated += xpAmt;
-                  broken++;
-                  tickBlocksBroken++;
-               } catch (error) {
-                  logError('VeinMiner', 'Error breaking block', error);
-               }
-            }
+            block.setPermutation(AIR);
+            job.brokenCount += dropAmt;
+            job.xpAccumulated += xpAmt;
+            return true;
+         } catch (error) {
+            logError('VeinMiner', 'Error breaking block', error);
+            return false;
          }
+      },
 
-         if (tickBlocksBroken > 0) {
-            Durability.applyDurabilityDamage(job.player, held, tickBlocksBroken, job.unbreakingLevel);
-         }
+      damageTool: (job, tool, broken) =>
+         Durability.applyDurabilityDamage(job.player, tool, broken, job.unbreakingLevel),
 
-         if (job.index >= job.locations.length) {
-            finalizeAndCleanupState(job);
-            JobQueue.popJob(lastProcessedIndex);
-         } else {
-            JobQueue.incrementLastProcessedIndex();
-         }
+      isFinished: (job) => job.index >= job.locations.length && (!job.scan || job.scan.done),
 
-         jobsDone++;
-      }
-   } catch (e) {
-      logError('VeinMiner', 'processVeinJobs crash', e);
-   }
-};
+      cleanup: finalizeAndCleanupState,
+   });

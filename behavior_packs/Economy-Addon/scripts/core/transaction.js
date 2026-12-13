@@ -79,17 +79,35 @@ function _countItemInContainer(container, itemId) {
 }
 
 function _checkBuyerSpace(buyerInv, itemId, totalItems) {
-   const maxStack = CONFIG.DEFAULT_MAX_STACK;
-   let existingCapacity = 0;
    let emptySlots = 0;
+   let sameStacks = 0;
+   let sameAmount = 0;
+   let stackMax = 0;
    for (let i = 0, len = buyerInv.size; i < len; i++) {
       const s = buyerInv.getItem(i);
       if (!s) {
          emptySlots++;
          continue;
       }
-      if (s.typeId === itemId) existingCapacity += maxStack - s.amount;
+      if (s.typeId === itemId) {
+         sameStacks++;
+         sameAmount += s.amount;
+         if (!stackMax && Number.isFinite(s.maxAmount) && s.maxAmount > 0) stackMax = s.maxAmount;
+      }
    }
+   // Real stack cap for this item (e.g. 16 for ender pearls, 1 for tools):
+   // an existing stack knows its own cap; otherwise ask a fresh ItemStack.
+   // Only fall back to the config default when neither answers.
+   if (!stackMax) {
+      try {
+         const probe = new ItemStack(itemId, 1).maxAmount;
+         if (Number.isFinite(probe) && probe > 0) stackMax = probe;
+      } catch {
+         // fall through to the config default below
+      }
+   }
+   const maxStack = stackMax || CONFIG.DEFAULT_MAX_STACK;
+   const existingCapacity = Math.max(0, sameStacks * maxStack - sameAmount);
    const remainingAfterPartial = Math.max(0, totalItems - existingCapacity);
    const slotsNeeded = Math.ceil(remainingAfterPartial / maxStack);
    if (slotsNeeded > emptySlots) {
@@ -233,27 +251,34 @@ export function prepareSnapshot(buyer, detail) {
    return { status: 'success' };
 }
 
-// ถ้าล้มเหลว rollback inventory ทั้ง player และหีบ
+// executeTransaction เช็กทุกอย่าง (เพชร/สต็อก/พื้นที่) ก่อนแตะของใด ๆ
+// ดังนั้นผล error แปลว่าไม่มีอะไรถูกย้าย — ห้าม restore สแนปช็อตในกรณีนี้
+// เพราะจะเขียนทับการเปลี่ยนแปลงที่ถูกต้องระหว่างที่หน้าต่างยืนยันยังเปิดอยู่
+// (คนอื่นซื้อหีบใบเดียวกัน เก็บของเพิ่ม ฯลฯ) restore ใช้เฉพาะตอน execute โยนกลางทาง
+// หลังเริ่มย้ายของแล้วเท่านั้น
 export function commitSnapshot(buyer) {
    const entry = getSnapshotEntry(buyer.id);
    if (!entry) return { status: 'error', msg: '[x] ไม่พบธุรกรรมที่ค้างอยู่' };
 
-   const result = executeTransaction(buyer, entry.detail);
-   if (result.status !== 'success') {
+   let result;
+   try {
+      result = executeTransaction(buyer, entry.detail);
+   } catch (error) {
+      logError('CommitSnapshot', 'Transaction threw; rolling back', error);
       try {
          const playerContainer = getPlayerContainer(buyer);
          _restoreContainer(playerContainer, entry.playerInv);
-      } catch (error) {
-         logError('CommitSnapshot', 'Failed to restore player snapshot on rollback', error);
+      } catch (restoreError) {
+         logError('CommitSnapshot', 'Failed to restore player snapshot', restoreError);
       }
 
       _restoreChest(entry);
       removeSnapshot(buyer.id);
-      return result;
+      return { status: 'error', msg: '[x] เกิดข้อผิดพลาดระหว่างซื้อ — คืนสภาพช่องเก็บของแล้ว กรุณาทำรายการใหม่' };
    }
 
    removeSnapshot(buyer.id);
-   return { status: 'success' };
+   return result.status === 'success' ? { status: 'success' } : result;
 }
 
 export function cancelSnapshot(buyer) {

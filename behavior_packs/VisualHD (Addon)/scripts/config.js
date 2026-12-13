@@ -54,17 +54,20 @@ export const COOLDOWNS = {
    HEARTBEAT: 400,
 };
 
+// Sized for up to 50 players in combat (see test/gpt-data/ 50-player
+// VisualHD note): queue capacity absorbs bursts, drain budget is per
+// 3-tick interval. Capacities must stay powers of two, mask = capacity - 1.
 export const SPAWN_LIMITS = {
-   EFFECT_PER_TICK: 12,
-   HURT_PER_TICK: 8,
-   HEARTBEATS_PER_TICK: 5,
+   EFFECT_PER_TICK: 24,
+   HURT_PER_TICK: 24,
+   HEARTBEATS_PER_TICK: 8,
 };
 
 export const QUEUE = {
-   MAX_HURT: 128,
-   HURT_MASK: 127,
-   MAX_EFF: 64,
-   EFF_MASK: 63,
+   MAX_HURT: 512,
+   HURT_MASK: 511,
+   MAX_EFF: 256,
+   EFF_MASK: 255,
 };
 
 export const THRESHOLDS = {

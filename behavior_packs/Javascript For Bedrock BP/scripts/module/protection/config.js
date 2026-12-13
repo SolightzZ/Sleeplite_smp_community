@@ -1,6 +1,3 @@
-// Tags
-const ADMIN_TAG = 'admin';
-
 // IDs
 const DIAMOND_BLOCK = 'minecraft:diamond_block';
 const PARTICLE_BORDER = 'minecraft:endrod';
@@ -64,7 +61,6 @@ export const Config = Object.freeze({
    ParticleId: PARTICLE_BORDER,
    ParticleStep: 3,
    CacheLimit: CACHE_LIMIT,
-   AdminTag: ADMIN_TAG,
    MaxFriends: MAX_FRIENDS,
    ExplosionRadius: 8,
 });

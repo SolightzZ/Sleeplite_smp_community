@@ -4,6 +4,5 @@ export const kickReasons = ['Server Restart', 'Lag / Performance', 'Inappropriat
 
 export const Config = {
    dbKey: 'BAN_DATA',
-   adminTag: 'admin',
    defaultDuration: 3 * 3600,
 };

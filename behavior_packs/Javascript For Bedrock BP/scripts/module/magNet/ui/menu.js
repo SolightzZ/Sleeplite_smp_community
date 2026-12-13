@@ -1,6 +1,6 @@
 import { ActionFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
 import { cache } from '../../../shared/cache.js';
+import { showForm } from '../../../shared/form.js';
 import { MagnetConfig, MagnetIcons, MagnetText } from '../config.js';
 import { countMagnetUsers, hasMagnetUser } from '../core/state.js';
 import { canUseMagnet, toggleMagnet } from '../core/toggle.js';
@@ -29,12 +29,9 @@ export const showMagnetMenu = (player) => {
    form.label('                @Sleeplite 2026');
    cache.playSound(player, 'vault.open_shutter');
 
-   form
-      .show(player)
-      .then((res) => {
-         if (!res || res.canceled || res.selection !== 0) return;
-         if (!pcheck(player)) return;
-         toggleMagnet(player, !hasMagnetUser(player.id));
-      })
-      .catch((error) => logError('Magnet', 'UI Error', error));
+   showForm(form, player, 'Magnet', 'UI Error', (res) => {
+      if (res.selection !== 0) return;
+      if (!pcheck(player)) return;
+      toggleMagnet(player, !hasMagnetUser(player.id));
+   });
 };

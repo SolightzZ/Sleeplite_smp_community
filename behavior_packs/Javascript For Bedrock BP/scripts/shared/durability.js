@@ -24,7 +24,7 @@ export class Durability {
 
       if (dur.damage >= dur.maxDurability) {
          equip.setEquipment(EquipmentSlot.Mainhand, undefined);
-         player.dimension.playSound('random.break', player.location);
+         cache.playSound(player, 'random.break');
       } else {
          equip.setEquipment(EquipmentSlot.Mainhand, item);
       }

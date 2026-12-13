@@ -1,8 +1,8 @@
 import { ActionFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { patchNotesData } from '../data/patch-notes.js';
-import { showForm } from '../utils/ui.js';
+import { showForm } from './helpers.js';
 import { showMenuReport } from './main-menu.js';
 
 export const note = (player) => {

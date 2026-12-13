@@ -5,15 +5,15 @@
       "name": "Peter (Addon)",
       "description": "Behavior Pack Sleeplite SMP 2026",
       "uuid": "867813b5-2c4a-479d-9b90-4bcec3f0b5f4",
-      "version": [1, 0, 0],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 0, 1],
+      "min_engine_version": [1, 26, 70]
    },
 
    "modules": [
       {
          "type": "data",
          "uuid": "0f78d92f-b98d-4d08-9554-2bc89e04ee6b",
-         "version": [1, 0, 0]
+         "version": [1, 0, 1]
       }
    ],
    "dependencies": [

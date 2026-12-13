@@ -1,4 +1,5 @@
 import { cache } from '../../../shared/cache.js';
+import { pisPlayer } from '../../../shared/player.js';
 import { Config, edgeOffsets } from '../config.js';
 
 const BORDER_CACHE_MAX = 100;
@@ -74,7 +75,7 @@ export const consumeBlock = (player) => {
 };
 
 // ตัวช่วยเอนทิตี
-export const isPlayer = (entity) => entity?.typeId?.startsWith('minecraft:player');
+export const isPlayer = pisPlayer;
 
 // ตรวจสอบฟอร์ม
 export const isFormValid = (player, response) => {

@@ -1,12 +1,11 @@
 import { system } from '@minecraft/server';
 import { kickPlayer } from '@minecraft/server-admin';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { Registry } from '../../../events/registry.js';
-import { Config } from '../config.js';
 import { formatDate, formatDuration, formatRemaining } from '../utils/format.js';
 import { BanDatabase } from './database.js';
 import { cache } from '../../../shared/cache.js';
-import { pcheck } from './../../../shared/player.js';
+import { isAdmin, pcheck } from './../../../shared/player.js';
 import { nowUnix } from '../../../shared/datetime.js';
 
 // ส่งเตะผู้เล่น
@@ -68,7 +67,7 @@ export const banPlayer = (name, reason, duration, adminPlayer) => {
       }
 
       for (const target of Registry.getPlayers()) {
-         if (target.name === name && target.hasTag(Config.adminTag)) {
+         if (target.name === name && isAdmin(target)) {
             return {
                ok: false,
                message: `§c[x] ไม่สามารถแบนผู้ดูแลระบบได้`,

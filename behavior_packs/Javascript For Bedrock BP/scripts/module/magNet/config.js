@@ -1,8 +1,8 @@
 export const MagnetConfig = {
-    RANGE: 12,
+    RANGE: 8,
     MAX_USERS: 8,
     MAX_ITEMS: 32,
-    TICK_SPEED: 15,
+    TICK_SPEED: 30,
     PULLABLE_TYPES: ['minecraft:item', 'minecraft:xp_orb'],
 };
 

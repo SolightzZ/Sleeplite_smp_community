@@ -35,7 +35,7 @@
                {
                   "custom_armor_panel": {
                      "type": "panel",
-                     "size": ["100%c", 6],
+                     "size": ["100%", 6],
                      "controls": [
                         {
                            "custom_armor_factory@customarmor.custom_armor_factory": {}
@@ -57,7 +57,7 @@
                {
                   "custom_armor_panel_clasic": {
                      "type": "panel",
-                     "size": ["100%c", 6],
+                     "size": ["100%", 6],
                      "controls": [
                         {
                            "custom_armor_factory_clasic@customarmor.custom_armor_factory_clasic": {}

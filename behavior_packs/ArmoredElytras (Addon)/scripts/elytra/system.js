@@ -162,9 +162,9 @@ function _0x50b9() {
    };
    return _0x50b9();
 }
-import * as _0x125ac0 from './utils';
-import * as _0x53a635 from './consts';
-import * as _0x51e69d from './armor';
+import * as _0x125ac0 from './utils.js';
+import * as _0x53a635 from './consts.js';
+import * as _0x51e69d from './armor.js';
 class CustomElytraManager {
    constructor() {
       const _0x23ea06 = _0x4568;

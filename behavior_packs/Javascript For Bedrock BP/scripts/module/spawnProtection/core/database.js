@@ -1,5 +1,6 @@
 import { world } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
+import { Database } from '../../../shared/database.js';
 import { Config } from '../config.js';
 
 const KEY = 'SPAWN_PROTECT_DATA';
@@ -46,23 +47,9 @@ function mergeDefaults(saved) {
    };
 }
 
-function loadGlobal(key, fallback) {
-   const raw = world.getDynamicProperty(key);
-   if (!raw) return fallback;
-   try {
-      return JSON.parse(raw);
-   } catch {
-      return fallback;
-   }
-}
-
-function saveGlobal(key, value) {
-   world.setDynamicProperty(key, JSON.stringify(value));
-}
-
 export function loadSpawnProtec() {
    try {
-      const saved = loadGlobal(KEY, null);
+      const saved = Database.loadGlobal(KEY, null);
       const merged = mergeDefaults(saved);
       state = buildCacheFromData(merged);
    } catch (error) {
@@ -90,7 +77,7 @@ export function updateConfigSpawnProtec(partial) {
          exemptList: partial.exemptList ?? current.exemptList,
       });
       state = buildCacheFromData(merged);
-      saveGlobal(KEY, dataFromCache());
+      Database.saveGlobal(KEY, dataFromCache());
    } catch (error) {
       logError('SpawnProtec', 'updateConfigSpawnProtec', error);
    }
@@ -100,7 +87,7 @@ export function resetConfigSpawnProtec() {
    try {
       const defaults = mergeDefaults(null);
       state = buildCacheFromData(defaults);
-      saveGlobal(KEY, dataFromCache());
+      Database.saveGlobal(KEY, dataFromCache());
    } catch (error) {
       logError('SpawnProtec', 'resetConfigSpawnProtec', error);
    }

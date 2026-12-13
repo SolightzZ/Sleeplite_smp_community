@@ -1,7 +1,10 @@
-import { ItemComponentTypes } from '@minecraft/server';
 import { cache } from '../../../shared/cache.js';
 
+const _formatNameCache = new Map();
+
 const _formatName = (typeId) => {
+   const cached = _formatNameCache.get(typeId);
+   if (cached !== undefined) return cached;
    const raw = typeId ? typeId.replace('minecraft:', '') : 'unknown';
    const parts = raw.split('_');
    let out = '';
@@ -11,16 +14,23 @@ const _formatName = (typeId) => {
       out += parts[i].charAt(0).toUpperCase() + parts[i].slice(1);
    }
 
+   _formatNameCache.set(typeId, out);
    return out;
 };
 
 export const formatBlockName = (typeId) => _formatName(typeId);
 
+const _displayNameCache = new WeakMap();
+
 export const getItemDisplayName = (item) => {
    if (!item?.typeId) return 'zzz';
    if (item.nameTag) return item.nameTag.toLowerCase();
 
-   return _formatName(item.typeId).toLowerCase();
+   const cached = _displayNameCache.get(item);
+   if (cached !== undefined) return cached;
+   const name = _formatName(item.typeId).toLowerCase();
+   _displayNameCache.set(item, name);
+   return name;
 };
 
 export const getItemDurability = (item) => {

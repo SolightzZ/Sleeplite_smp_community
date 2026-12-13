@@ -1,4 +1,4 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { JobQueue } from './queue.js';
 import { cache } from '../../../shared/cache.js';
 import { pcheck } from './../../../shared/player.js';

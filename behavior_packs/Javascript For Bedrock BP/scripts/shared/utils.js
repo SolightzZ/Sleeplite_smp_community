@@ -1,6 +1,7 @@
+import { cache } from './cache.js';
+
+// Delegates to cache.playSound: same front-position math, plus validity
+// guards so a departed player is a silent no-op instead of a throw.
 export function addSound(player, soundId, soundOptions) {
-   const loc = player.location;
-   const dir = player.getViewDirection();
-   const front = { x: loc.x + dir.x, y: loc.y + dir.y, z: loc.z + dir.z };
-   player.dimension.playSound(soundId, front, soundOptions);
+   cache.playSound(player, soundId, soundOptions);
 }

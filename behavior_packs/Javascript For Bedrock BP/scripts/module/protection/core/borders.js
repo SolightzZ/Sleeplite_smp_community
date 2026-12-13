@@ -1,4 +1,4 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { Registry } from '../../../events/registry.js';
 import { cache } from '../../../shared/cache.js';
 import { Config } from '../config.js';

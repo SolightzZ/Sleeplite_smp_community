@@ -27,37 +27,20 @@
       },
       "minecraft:max_stack_size": 1,
       "minecraft:tags": {
-        "tags": ["minecraft:is_sword", "minecraft:is_tool"]
+        "tags": [
+          "minecraft:is_sword",
+          "minecraft:is_tool"
+        ]
       },
       "minecraft:repairable": {
         "repair_items": [
           {
-            "items": ["diamond"],
+            "items": [
+              "diamond"
+            ],
             "repair_amount": 584
           }
         ]
-      },
-      "minecraft:render_offsets": {
-        "main_hand": {
-          "third_person": {
-            "scale": [0.1, 0.1, 0.1]
-          },
-          "first_person": {
-            "scale": [
-              0.037999999999977205, 0.037999999999977205, 0.037999999999977205
-            ]
-          }
-        },
-        "off_hand": {
-          "third_person": {
-            "scale": [0.1, 0.1, 0.1]
-          },
-          "first_person": {
-            "scale": [
-              0.037999999999977205, 0.037999999999977205, 0.037999999999977205
-            ]
-          }
-        }
       },
       "minecraft:can_destroy_in_creative": false
     }

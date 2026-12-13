@@ -1,5 +1,5 @@
 import { system } from '@minecraft/server';
-import { logError } from './logger.js';
+import { guard } from '../shared/errorHandler.js';
 
 const _intervals = [];
 
@@ -17,20 +17,12 @@ export const Interval = {
 
          if (iv.counter < iv.ticks) continue;
          iv.counter = 0;
-         try {
-            iv.fn();
-         } catch (error) {
-            const name = iv.fn?.name || `anonymous_interval[${i}]`;
-            logError('Interval', `${name} error`, error);
-         }
+         const name = iv.fn?.name || `anonymous_interval[${i}]`;
+         guard('Interval', `${name} error`, iv.fn);
       }
    },
 };
 
 system.runInterval(() => {
-   try {
-      Interval.tick();
-   } catch (error) {
-      logError('Tick', 'main loop error', error);
-   }
+   guard('Tick', 'main loop error', () => Interval.tick());
 }, 1);

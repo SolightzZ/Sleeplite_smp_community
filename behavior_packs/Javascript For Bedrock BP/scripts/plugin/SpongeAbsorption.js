@@ -1,67 +1,18 @@
-import { BlockPermutation } from '@minecraft/server';
-import { logError } from '../events/logger.js';
+import { logError } from '../shared/logger.js';
 import { cache } from '../shared/cache.js';
 import { pcheck } from './../shared/player.js';
+import { SPONGE } from './spongeAbsorption/config.js';
+import { getSpongeSlot } from './spongeAbsorption/inventory.js';
+import { getTargetWaterBlock } from './spongeAbsorption/target.js';
+import { absorbWaterWithSponge } from './spongeAbsorption/absorb.js';
 
-const SPONGE = 'minecraft:sponge';
-const WATER = 'minecraft:water';
-const MAX_DISTANCE = 6;
-
-const findSpongeSlot = (items) => {
-   for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      if (item && item.typeId === SPONGE) return i;
-   }
-
-   return -1;
-};
-
-const getSpongeSlot = (player, container) => {
-   const items = cache.getContainerItems(container);
-   const selectedSlot = player.selectedSlotIndex;
-
-   if (selectedSlot >= 0 && selectedSlot < items.length) {
-      const selectedItem = items[selectedSlot];
-
-      if (selectedItem && selectedItem.typeId === SPONGE) return selectedSlot;
-   }
-
-   return findSpongeSlot(items);
-};
-
-const getTargetWaterBlock = (player) => {
-   const hit = player.getBlockFromViewDirection({
-      maxDistance: MAX_DISTANCE,
-      includeLiquidBlocks: true,
-      includePassableBlocks: true,
-   });
-
-   if (!hit || !hit.block || !hit.block.isValid) return undefined;
-   if (hit.block.typeId !== WATER) return undefined;
-   return hit.block;
-};
-
-const consumeSponge = (container, slot) => {
-   const item = cache.getContainerItems(container)[slot];
-   if (!item || item.typeId !== SPONGE) return false;
-   if (item.amount > 1) {
-      item.amount--;
-      container.setItem(slot, item);
-      return true;
-   }
-
-   container.setItem(slot, undefined);
-   return true;
-};
-
-let _spongePermutation;
-const getSpongePerm = () => _spongePermutation || (_spongePermutation = BlockPermutation.resolve(SPONGE));
-
-const absorbWaterWithSponge = (container, slot, block) => {
-   if (!consumeSponge(container, slot)) return;
-   block.setPermutation(getSpongePerm());
-};
-
+/**
+ * Sponge entry. The parts live in separate components:
+ * - `spongeAbsorption/config.js`    item, block and reach props
+ * - `spongeAbsorption/inventory.js` which slot holds the sponge, and use it up
+ * - `spongeAbsorption/target.js`    the water block the player looks at
+ * - `spongeAbsorption/absorb.js`    swap the water block for a sponge block
+ */
 export const handleSpongeAbsorption = (event) => {
    try {
       const item = event.itemStack;

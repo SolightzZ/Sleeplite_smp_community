@@ -4,7 +4,7 @@ import { CFG } from '../config.js';
 import { getDeathObjective, getPlayerDeaths } from './scoreboard.js';
 import { enqueueWelcome, popDueWelcomes } from './state.js';
 import { showWelcome } from './display.js';
-import { getPlayerDayNumber } from './dayCounter.js';
+import { getPlayerDayNumber } from './day-counter.js';
 
 export const enqueuePlayerWelcome = (player) => {
    enqueueWelcome(player, system.currentTick + CFG.queueDelayTicks);

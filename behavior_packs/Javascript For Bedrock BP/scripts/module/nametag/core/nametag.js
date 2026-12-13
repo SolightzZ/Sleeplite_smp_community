@@ -1,6 +1,6 @@
-import { DEFAULT_RANK } from '../constants/constants.js';
+import { DEFAULT_RANK } from '../config.js';
 import { isValidPlayer } from '../utils/player.js';
-import { getActiveRank, getOwnedRanks } from './tagManager.js';
+import { getActiveRank, getOwnedRanks } from './tag-manager.js';
 
 export const refreshNameTag = (player) => {
    if (!isValidPlayer(player)) return false;

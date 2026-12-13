@@ -118,6 +118,7 @@
 
    "custom_armor_factory": {
       "type": "panel",
+      "size": ["100%", "100%"],
       "factory": {
          "name": "hud_actionbar_text_factory",
          "control_ids": {
@@ -128,6 +129,7 @@
 
    "custom_armor_factory_clasic": {
       "type": "panel",
+      "size": ["100%", "100%"],
       "factory": {
          "name": "hud_actionbar_text_factory",
          "control_ids": {

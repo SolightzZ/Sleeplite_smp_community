@@ -1,12 +1,12 @@
 import { EntityComponentTypes } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { pisPlayer } from './../../../shared/player.js';
 import { CENTER_OFFSET, DIMENSION_HEIGHT_RULE, GRAVESTONE_ENTITY, INVENTORY_COMPONENT } from '../config.js';
 import { floorPosition, getGraveY } from '../utils/location.js';
 import { findNearbyItems, safeAddItem } from './container.js';
 
-export function gravestone_main({ deadEntity: deadPlayer }) {
+export function spawnGravestone(deadPlayer) {
    if (!pisPlayer(deadPlayer)) return;
 
    const dimension = deadPlayer.dimension;

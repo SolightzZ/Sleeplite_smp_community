@@ -1,7 +1,7 @@
-import { onBlockEdit } from '../module/protection/core/events.js';
-import { EventSpawnProtec } from '../module/spawnProtection/core/events.js';
-import { TreeCapitatorBreakBlock } from '../module/treeCapitator/core/events.js';
-import { VeinMiner } from '../module/veinMiner/core/events.js';
+import { onBlockEdit } from '../module/protection/index.js';
+import { EventSpawnProtec } from '../module/spawnProtection/index.js';
+import { TreeCapitatorBreakBlock } from '../module/treeCapitator/index.js';
+import { VeinMiner } from '../module/veinMiner/index.js';
 import { handleAutoReplant } from '../plugin/AutoReplant.js';
 import { router } from '../events/index.js';
 

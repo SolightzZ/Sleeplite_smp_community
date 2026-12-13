@@ -1,7 +1,7 @@
 import { system } from '@minecraft/server';
 import { cache } from '../shared/cache.js';
 import { pcheck } from './../shared/player.js';
-import { logError } from './logger.js';
+import { guard } from '../shared/errorHandler.js';
 
 const _registry = new Map();
 
@@ -74,13 +74,11 @@ export const Registry = {
    },
 
    init() {
-      try {
+      guard('Registry', 'Failed to initialize existing players', () => {
          for (const player of cache.getAllPlayers()) {
             this.add(player);
          }
-      } catch (error) {
-         logError('Registry', 'Failed to initialize existing players', error);
-      }
+      });
    },
 };
 

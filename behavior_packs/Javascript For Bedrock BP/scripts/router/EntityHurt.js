@@ -1,4 +1,4 @@
-import { onEntityHurt } from '../module/protection/core/events.js';
+import { onEntityHurt } from '../module/protection/index.js';
 import { router } from '../events/index.js';
 
 router.on('beforeEntityHurt', (event) => {

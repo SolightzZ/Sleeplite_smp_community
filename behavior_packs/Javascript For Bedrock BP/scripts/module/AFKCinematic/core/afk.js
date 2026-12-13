@@ -1,11 +1,11 @@
 import { HudVisibility } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { CONFIG } from '../config.js';
 import { cloneVec3, faceTargetInto, hashString, rotateRelInto } from '../utils/math.js';
 import { pcheck } from './../../../shared/player.js';
 import { pullCamera } from './block.js';
 import { framePool } from './state.js';
-import { buildSequence } from './stateManager.js';
+import { buildSequence } from './state-manager.js';
 
 const safeCameraClear = (player) => {
    if (!pcheck(player)) return;

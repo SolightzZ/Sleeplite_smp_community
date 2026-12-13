@@ -1,9 +1,9 @@
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
-import { logError, logWarn } from '../../../events/logger.js';
+import { logError, logWarn } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { LIMITS } from '../config.js';
 import { ReportDatabase } from '../core/database.js';
-import { showForm, sure } from '../utils/ui.js';
+import { showForm, sure } from './helpers.js';
 import { showMenuReport } from './main-menu.js';
 
 const showDetail = (player, item, targetName, index) => {

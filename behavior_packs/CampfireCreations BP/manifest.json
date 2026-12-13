@@ -4,8 +4,8 @@
       "name": "Campfire Creations (Addon)",
       "description": "Combine a stick with your favourite ingredients and cook them over a campfire to create a variety of delicious skewers",
       "uuid": "9a5f666f-c26d-4599-ad24-ba74f985070c",
-      "version": [1, 0, 1],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 0, 2],
+      "min_engine_version": [1, 26, 70]
    },
 
    "modules": [
@@ -14,7 +14,7 @@
          "language": "javascript",
          "type": "script",
          "uuid": "6db1b170-70eb-4dd9-a3e4-fea54dfab2c3",
-         "version": [1, 0, 0],
+         "version": [1, 0, 1],
          "entry": "scripts/main.js"
       }
    ],

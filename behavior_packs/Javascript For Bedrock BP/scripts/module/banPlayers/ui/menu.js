@@ -1,19 +1,25 @@
 import { ActionFormData, MessageFormData, ModalFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { Registry } from '../../../events/registry.js';
 import { cache } from '../../../shared/cache.js';
+import { showForm } from '../../../shared/form.js';
 import { banReasons, kickReasons } from '../config.js';
 import { banPlayer, getBanList, kickAndNotify, unbanPlayer } from '../core/ban.js';
 import { formatDate, formatRemaining } from '../utils/format.js';
-import { isAdmin, validateDuration, validatePlayerName } from '../utils/validation.js';
+import { validateDuration, validatePlayerName } from '../utils/validation.js';
+import { isAdmin } from '../../../shared/player.js';
 import { pcheck } from './../../../shared/player.js';
 
 const uiLockSet = new Set();
 
 // ตรวจสอบการยกเลิกฟอร์มหรือสถานะผู้เล่น
 const formGuard = async (form, player) => {
-   const response = await form.show(player);
+   const response = await showForm(form, player, 'Ban', 'form error');
 
+   if (!response) {
+      cache.sendMessage(player, `[x] เกิดข้อผิดพลาดในการดำเนินงาน`);
+      return null;
+   }
    if (response.canceled) return null;
    if (!pcheck(player)) return null;
    return response;
@@ -178,8 +184,8 @@ const showUnbanForm = withFormError('showUnbanForm', async (adminPlayer) => {
    confirm.button1('ตกลง');
    confirm.button2('ยกเลิก');
 
-   const confirmResponse = await confirm.show(adminPlayer);
-   if (confirmResponse.canceled || confirmResponse.selection !== 0) {
+   const confirmResponse = await formGuard(confirm, adminPlayer);
+   if (!confirmResponse || confirmResponse.selection !== 0) {
       cache.playSound(adminPlayer, 'random.break');
       return;
    }

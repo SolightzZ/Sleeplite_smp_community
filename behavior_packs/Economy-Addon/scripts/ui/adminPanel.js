@@ -2,7 +2,7 @@ import { ActionFormData } from '@minecraft/server-ui';
 import { logError } from '../events/logger.js';
 import { adminDeleteShop, getAdminShopList, getDbInfoData } from '../form/adminPanelLogic.js';
 import { cache } from '../shared/cache.js';
-import { isAdmin } from '../utils/permission.js';
+import { isAdmin } from '../shared/player.js';
 import { showStepTwo } from './confirmTwoStep.js';
 
 export function showAdminPanel(player) {

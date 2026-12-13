@@ -6,7 +6,7 @@ const CONFIG = {
    cinematicFov: 30,
    collisionStep: 0.45,
    collisionBuffer: 0.2,
-   schedulerBudget: 4,
+   schedulerBudget: 2,
    blockCacheMax: 8192,
    blockCacheTTL: 400,
    swaySpeed: 0.87,

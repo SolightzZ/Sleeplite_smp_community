@@ -1,24 +1,27 @@
-import { CommandPermissionLevel, CustomCommandStatus, system } from '@minecraft/server';
+import { system } from '@minecraft/server';
 import { cache } from '../../shared/cache.js';
-import { pcheck } from './../../shared/player.js';
+import { isAdmin, pcheck } from './../../shared/player.js';
 import { dy } from './help_Durability.js';
-import { ADMIN_HELP_TEXT, HELP_TEXT, RULE_TEXT, VOTE_TEXT, WEBSITES_TEXT } from './hhelpConfig.js';
+import { ADMIN_HELP_TEXT, HELP_TEXT, RULE_TEXT, VOTE_TEXT, WEBSITES_TEXT } from './helpConfig.js';
+import { registerInfoCommand } from './info-command.js';
+
+const sendText = (player, text) => cache.sendMessage(player, text);
 
 const showHelp = (player) => {
-   cache.sendMessage(player, HELP_TEXT);
-   if (player.hasTag('admin')) cache.sendMessage(player, ADMIN_HELP_TEXT);
+   sendText(player, HELP_TEXT);
+   if (isAdmin(player)) sendText(player, ADMIN_HELP_TEXT);
 };
 
 const showRule = (player) => {
-   cache.sendMessage(player, RULE_TEXT);
+   sendText(player, RULE_TEXT);
 };
 
 const showWebsites = (player) => {
-   cache.sendMessage(player, WEBSITES_TEXT);
+   sendText(player, WEBSITES_TEXT);
 };
 
 const showVote = (player) => {
-   cache.sendMessage(player, VOTE_TEXT);
+   sendText(player, VOTE_TEXT);
 };
 
 export const helpmain = (event) => {
@@ -38,115 +41,37 @@ export const helpmain = (event) => {
    }
 };
 
-export const RegisterDurability = (init) => {
-   init.customCommandRegistry.registerCommand(
-      {
-         name: 'addon:d',
-         description: '§7แสดงความทนทานไอเทมในตัว',
-         permissionLevel: CommandPermissionLevel.Any,
-         cheatsRequired: false,
-      },
-      (origin) => {
-         const player = origin.sourceEntity;
-         if (!pcheck(player))
-            return {
-               status: CustomCommandStatus.Failure,
-               message: '§cใช้ได้เฉพาะผู้เล่น',
-            };
-         system.run(() => dy(player));
-         return { status: CustomCommandStatus.Success };
-      },
-   );
-};
+export const RegisterHelp = (init) =>
+   registerInfoCommand(init, {
+      name: 'addon:help',
+      description: 'Help - คําสั่งต่างๆ',
+      onPlayer: showHelp,
+   });
 
-export const RegisterHelp = (init) => {
-   init.customCommandRegistry.registerCommand(
-      {
-         name: 'addon:help',
-         description: 'Help - คําสั่งต่างๆ',
-         permissionLevel: CommandPermissionLevel.Any,
-         cheatsRequired: false,
-      },
-      (origin) => {
-         const player = origin.sourceEntity;
-         if (!pcheck(player)) {
-            return {
-               status: CustomCommandStatus.Failure,
-               message: '§cใช้ได้เฉพาะผู้เล่น',
-            };
-         }
+export const RegisterRule = (init) =>
+   registerInfoCommand(init, {
+      name: 'addon:rule',
+      description: 'Rule',
+      onPlayer: showRule,
+   });
 
-         showHelp(player);
-         return { status: CustomCommandStatus.Success };
-      },
-   );
-};
+export const RegisterVote = (init) =>
+   registerInfoCommand(init, {
+      name: 'addon:vote',
+      description: 'Vote',
+      onPlayer: showVote,
+   });
 
-export const RegisterRule = (init) => {
-   init.customCommandRegistry.registerCommand(
-      {
-         name: 'addon:rule',
-         description: 'Rule',
-         permissionLevel: CommandPermissionLevel.Any,
-         cheatsRequired: false,
-      },
-      (origin) => {
-         const player = origin.sourceEntity;
-         if (!pcheck(player)) {
-            return {
-               status: CustomCommandStatus.Failure,
-               message: '§cใช้ได้เฉพาะผู้เล่น',
-            };
-         }
+export const RegisterWebsites = (init) =>
+   registerInfoCommand(init, {
+      name: 'addon:websites',
+      description: 'Websites',
+      onPlayer: showWebsites,
+   });
 
-         showRule(player);
-         return { status: CustomCommandStatus.Success };
-      },
-   );
-};
-
-export const RegisterVote = (init) => {
-   init.customCommandRegistry.registerCommand(
-      {
-         name: 'addon:vote',
-         description: 'Vote',
-         permissionLevel: CommandPermissionLevel.Any,
-         cheatsRequired: false,
-      },
-      (origin) => {
-         const player = origin.sourceEntity;
-         if (!pcheck(player)) {
-            return {
-               status: CustomCommandStatus.Failure,
-               message: '§cใช้ได้เฉพาะผู้เล่น',
-            };
-         }
-
-         showVote(player);
-         return { status: CustomCommandStatus.Success };
-      },
-   );
-};
-
-export const RegisterWebsites = (init) => {
-   init.customCommandRegistry.registerCommand(
-      {
-         name: 'addon:websites',
-         description: 'Websites',
-         permissionLevel: CommandPermissionLevel.Any,
-         cheatsRequired: false,
-      },
-      (origin) => {
-         const player = origin.sourceEntity;
-         if (!pcheck(player)) {
-            return {
-               status: CustomCommandStatus.Failure,
-               message: '§cใช้ได้เฉพาะผู้เล่น',
-            };
-         }
-
-         showWebsites(player);
-         return { status: CustomCommandStatus.Success };
-      },
-   );
-};
+export const RegisterDurability = (init) =>
+   registerInfoCommand(init, {
+      name: 'addon:d',
+      description: '§7แสดงความทนทานไอเทมในตัว',
+      onPlayer: (player) => system.run(() => dy(player)),
+   });

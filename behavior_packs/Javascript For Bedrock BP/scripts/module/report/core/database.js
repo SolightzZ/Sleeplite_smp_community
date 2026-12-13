@@ -1,4 +1,4 @@
-import { logError, logWarn } from '../../../events/logger.js';
+import { logError, logWarn } from '../../../shared/logger.js';
 import { CONFIG } from '../config.js';
 import { formatThaiDateTime } from '../../../shared/datetime.js';
 import { Database } from '../../../shared/database.js';

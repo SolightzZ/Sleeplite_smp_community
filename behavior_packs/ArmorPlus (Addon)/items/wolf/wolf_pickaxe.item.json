@@ -24,12 +24,17 @@
       },
       "minecraft:max_stack_size": 1,
       "minecraft:tags": {
-        "tags": ["minecraft:is_pickaxe", "minecraft:is_tool"]
+        "tags": [
+          "minecraft:is_pickaxe",
+          "minecraft:is_tool"
+        ]
       },
       "minecraft:repairable": {
         "repair_items": [
           {
-            "items": ["diamond"],
+            "items": [
+              "diamond"
+            ],
             "repair_amount": 584
           }
         ]
@@ -39,28 +44,6 @@
       },
       "minecraft:can_destroy_in_creative": {
         "value": true
-      },
-      "minecraft:render_offsets": {
-        "main_hand": {
-          "third_person": {
-            "scale": [0.1, 0.1, 0.1]
-          },
-          "first_person": {
-            "scale": [
-              0.037999999999977205, 0.037999999999977205, 0.037999999999977205
-            ]
-          }
-        },
-        "off_hand": {
-          "third_person": {
-            "scale": [0.1, 0.1, 0.1]
-          },
-          "first_person": {
-            "scale": [
-              0.037999999999977205, 0.037999999999977205, 0.037999999999977205
-            ]
-          }
-        }
       },
       "minecraft:digger": {
         "use_efficiency": true,
@@ -83,7 +66,6 @@
             },
             "speed": 25
           },
-
           {
             "block": "minecraft:copper_block",
             "speed": 25
@@ -148,7 +130,6 @@
             "block": "minecraft:oxidized_copper_grate",
             "speed": 25
           },
-
           {
             "block": "minecraft:waxed_copper",
             "speed": 25
@@ -213,7 +194,6 @@
             "block": "minecraft:waxed_oxidized_copper_grate",
             "speed": 25
           },
-
           {
             "block": "minecraft:chiseled_copper",
             "speed": 25
@@ -246,7 +226,6 @@
             "block": "minecraft:waxed_oxidized_chiseled_copper",
             "speed": 25
           },
-
           {
             "block": "minecraft:copper_bulb",
             "speed": 25
@@ -279,7 +258,6 @@
             "block": "minecraft:waxed_oxidized_copper_bulb",
             "speed": 25
           },
-
           {
             "block": "minecraft:tuff",
             "speed": 25
@@ -328,12 +306,10 @@
             "block": "minecraft:chiseled_tuff_bricks",
             "speed": 25
           },
-
           {
             "block": "minecraft:mud_bricks",
             "speed": 25
           },
-
           {
             "block": "minecraft:brick_block",
             "speed": 25
@@ -370,7 +346,6 @@
             "block": "minecraft:mossy_cobblestone",
             "speed": 25
           },
-
           {
             "block": "minecraft:cobblestone",
             "speed": 25
@@ -415,7 +390,6 @@
             "block": "minecraft:packed_mud",
             "speed": 25
           },
-
           {
             "block": "minecraft:mud_brick_stairs",
             "speed": 25
@@ -424,7 +398,6 @@
             "block": "minecraft:stone",
             "speed": 25
           },
-
           {
             "block": "minecraft:hardened_clay",
             "speed": 25

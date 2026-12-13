@@ -1,5 +1,5 @@
-import { world } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
+import { Database } from '../../../shared/database.js';
 import { nowUnix } from '../../../shared/datetime.js';
 import { Config } from '../config.js';
 import { BanState } from './state.js';
@@ -7,10 +7,7 @@ import { BanState } from './state.js';
 export class BanDatabase {
    static load() {
       try {
-         const raw = world.getDynamicProperty(Config.dbKey);
-         if (!raw) return {};
-         const parsed = JSON.parse(raw);
-         if (typeof parsed !== 'object' || parsed === null) return {};
+         const parsed = Database.loadGlobal(Config.dbKey, {});
 
          const now = nowUnix();
          const cleanData = {};
@@ -22,7 +19,7 @@ export class BanDatabase {
          }
 
          if (Object.keys(cleanData).length !== Object.keys(parsed).length) {
-            world.setDynamicProperty(Config.dbKey, JSON.stringify(cleanData));
+            Database.saveGlobal(Config.dbKey, cleanData);
          }
 
          BanState.rebuildCache(cleanData);
@@ -35,7 +32,7 @@ export class BanDatabase {
 
    static save(data) {
       try {
-         world.setDynamicProperty(Config.dbKey, JSON.stringify(data));
+         Database.saveGlobal(Config.dbKey, data);
       } catch (error) {
          logError('BanDB', 'Save error', error);
       }

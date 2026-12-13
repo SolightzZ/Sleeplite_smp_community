@@ -1,17 +1,16 @@
 import { system } from '@minecraft/server';
-import { logWarn } from '../../../events/logger.js';
+import { logError, logWarn } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { Config } from '../config.js';
-import { openMenu } from '../ui/menu.js';
+import { uiLockSet } from './state.js';
 import { isContainerBlock, isPlayer } from '../utils/helpers.js';
-import { pcheck } from './../../../shared/player.js';
+import { isAdmin, pcheck } from './../../../shared/player.js';
 import { clearBorderVisuals } from './borders.js';
 import { zoneDatabase } from './database.js';
-import { uiLockSet } from './protection.js';
 
 // ตรวจสอบสิทธิ์
 const hasPermission = (player, zone, flag) => {
-   if (player.hasTag(Config.AdminTag)) return true;
+   if (isAdmin(player)) return true;
    if (player.name === zone.owner || zone.members?.includes(player.name)) {
       const flagValue = zone.flags?.[flag];
       return flagValue ?? Config.DefaultFlags[flag];
@@ -102,12 +101,29 @@ export const onExplosion = (event) => {
    }
 };
 
-// เรียกเมนู
+// เรียกเมนู (lazy: โหลด ui/menu ตอนใช้ไอเทมครั้งแรก ไม่ใช่ตอนเปิด world)
+let menuPromise = null;
+const loadMenu = () => {
+   if (menuPromise === null) menuPromise = import('../ui/menu.js');
+   return menuPromise;
+};
+
 export const onItemUse = (event) => {
    const source = event.source;
-   if (pcheck(source)) {
-      openMenu(source);
-   }
+   if (!pcheck(source)) return;
+
+   system.run(async () => {
+      let menu;
+      try {
+         menu = await loadMenu();
+      } catch (error) {
+         logError('Protection', 'load menu error', error);
+         return;
+      }
+      system.run(() => {
+         if (pcheck(source)) menu.openMenu(source);
+      });
+   });
 };
 
 // คำสั่งดีบักแอดมิน (!json)
@@ -119,7 +135,7 @@ export const onChat = (event) => {
    event.cancel = true;
    system.run(() => {
       if (!pcheck(player)) return;
-      if (!player.hasTag(Config.AdminTag)) {
+      if (!isAdmin(player)) {
          cache.sendMessage(player, `[x] เฉพาะผู้ดูแลระบบเท่านั้น`);
          return;
       }

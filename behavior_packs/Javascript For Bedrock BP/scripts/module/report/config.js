@@ -1,7 +1,6 @@
 export const CONFIG = {
     maxReports: 10,
     dbKey: 'server_reports_data',
-    adminTag: 'admin',
 };
 
 export const LIMITS = {

@@ -1,7 +1,5 @@
 import { EasingType, HudElement } from '@minecraft/server';
 
-export const CONFIG_KEY = 'zoom';
-
 export const DEFAULT_CONFIG = Object.freeze({
    playSound: true,
    hideHud: true,

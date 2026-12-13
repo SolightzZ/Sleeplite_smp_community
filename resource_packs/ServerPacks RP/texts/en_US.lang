@@ -271,7 +271,7 @@ tile.dead_bubble_coral_wall_fan.name=Dead Bubble Coral Wall Fan
 tile.dead_tube_coral_wall_fan.name=Dead Tube Coral Wall Fan
 tile.dead_horn_coral_wall_fan.name=Dead Horn Coral Wall Fan
 
-# Foods
+## Foods
 item.apple.name=Apple §r2 §r1.2
 item.baked_potato.name=Baked Potato §r2.5 §r3
 item.beetroot.name=Beetroot §r0.5 §r0.6
@@ -315,7 +315,7 @@ item.rotten_flesh.name=Rotten Flesh §r2 §r0.4 §r§c80%
 item.spider_eye.name=Spider Eye §r1 §r1.6 §r§c5s
 
 
-# Spawn Eggs
+## Spawn Eggs
 item.spawn_egg.entity.agent.name=Agent Spawn Egg ∞ HP 
 item.spawn_egg.entity.bee.name=Bee Spawn Egg 10 HP 
 item.spawn_egg.entity.hoglin.name=Hoglin Spawn Egg 40 HP 
@@ -1624,7 +1624,7 @@ item.elytra.name=Elytra 433
 item.brush.name=Brush 65
 
 
-# Redstone
+## Redstone
 tile.redstone_block.name=Block of Redstone 
 tile.lever.name=Lever 
 item.comparator.name=Redstone Comparator 

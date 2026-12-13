@@ -1,7 +1,7 @@
-import { DeathCounter } from '../module/dropheads/event.js';
-import { gravestone_main } from '../module/graveStones/core/spawner.js';
-import { onMagnetPlayerDie } from '../module/magNet/core/events.js';
-import { zoomEntityDie } from '../module/zoom/core.js';
+import { DeathCounter } from '../module/dropheads/index.js';
+import { gravestone_main } from '../module/graveStones/index.js';
+import { onMagnetPlayerDie } from '../module/magNet/index.js';
+import { zoomEntityDie } from '../module/zoom/index.js';
 import { router } from '../events/index.js';
 
 router.on('afterEntityDie', gravestone_main, { typeId: 'minecraft:player' });

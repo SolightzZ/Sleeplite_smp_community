@@ -4,8 +4,8 @@
       "name": "Player Heads (Addon)",
       "description": "BlueFireFroggy's Player Heads Behavior Pack",
       "uuid": "0fa33900-1421-441e-a5ba-f9759002bf99",
-      "version": [1, 0, 1],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 0, 2],
+      "min_engine_version": [1, 26, 70]
    },
 
    "modules": [
@@ -14,7 +14,7 @@
          "language": "javascript",
          "entry": "scripts/playerHeads.js",
          "uuid": "6a93c711-9374-47bd-a71c-f16bc5dc1d87",
-         "version": [1, 0, 1]
+         "version": [1, 0, 2]
       }
    ],
 

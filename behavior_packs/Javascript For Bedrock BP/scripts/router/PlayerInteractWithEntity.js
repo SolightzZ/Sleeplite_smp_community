@@ -1,5 +1,5 @@
-import { onGravestoneInteract } from '../module/graveStones/core/interact.js';
-import { onEntityInteract } from '../module/protection/core/events.js';
+import { onGravestoneInteract } from '../module/graveStones/index.js';
+import { onEntityInteract } from '../module/protection/index.js';
 import { router } from '../events/index.js';
 
 router.on('beforePlayerInteractEntity', onGravestoneInteract);

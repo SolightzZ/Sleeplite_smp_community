@@ -1,4 +1,3 @@
-import { ItemComponentTypes } from '@minecraft/server';
 import { cache } from './cache.js';
 
 export const getEnchantData = (item) => {

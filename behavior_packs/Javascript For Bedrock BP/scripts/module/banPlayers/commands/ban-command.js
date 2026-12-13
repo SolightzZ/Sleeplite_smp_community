@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, CustomCommandParamType } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { Config } from '../config.js';
 import { banPlayer, getBanList, kickAndNotify, unbanPlayer } from '../core/ban.js';

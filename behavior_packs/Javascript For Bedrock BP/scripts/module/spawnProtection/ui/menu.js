@@ -1,12 +1,20 @@
 import { ActionFormData, ModalFormData } from '@minecraft/server-ui';
-import { world } from '@minecraft/server';
 import { getConfigSpawnProtec, updateConfigSpawnProtec, resetConfigSpawnProtec } from '../core/database.js';
-import { Config } from '../config.js';
-import { logError } from '../../../events/logger.js';
 import { cache } from '../../../shared/cache.js';
+import { showForm } from '../../../shared/form.js';
+import { isAdmin } from '../../../shared/player.js';
+
+const TAG = 'SpawnProtec';
+
+// Recheck at commit time: the admin tag may change while a form is open.
+function requireAdmin(player) {
+   if (isAdmin(player)) return true;
+   cache.sendMessage(player, '[SpawnProtect] เฉพาะแอดมินเท่านั้น');
+   return false;
+}
 
 export function openMenuSpawnProtec(player) {
-   if (!player.hasTag(Config.AdminTag)) {
+   if (!isAdmin(player)) {
       cache.sendMessage(player, '[SpawnProtect] เฉพาะแอดมินเท่านั้น');
       return;
    }
@@ -30,33 +38,29 @@ export function openMenuSpawnProtec(player) {
       .divider()
       .button('ปิด');
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled || r.selection === 5) return;
-         switch (r.selection) {
-            case 0:
-               updateConfigSpawnProtec({ enabled: !cfg.enabled });
-               cache.sendMessage(player, `[SpawnProtect] ${!cfg.enabled ? 'เปิด' : 'ปิด'}ระบบแล้ว`);
-               openMenuSpawnProtec(player);
-               break;
-            case 1:
-               showRadiusSlider(player);
-               break;
-            case 2:
-               showFlagsForm(player);
-               break;
-            case 3:
-               showExemptMenu(player);
-               break;
-            case 4:
-               showResetConfirm(player);
-               break;
-         }
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'openMenuSpawnProtec', error);
-      });
+   showForm(form, player, TAG, 'openMenuSpawnProtec', (r) => {
+      if (r.selection === 5) return;
+      switch (r.selection) {
+         case 0:
+            if (!requireAdmin(player)) return;
+            updateConfigSpawnProtec({ enabled: !cfg.enabled });
+            cache.sendMessage(player, `[SpawnProtect] ${!cfg.enabled ? 'เปิด' : 'ปิด'}ระบบแล้ว`);
+            openMenuSpawnProtec(player);
+            break;
+         case 1:
+            showRadiusSlider(player);
+            break;
+         case 2:
+            showFlagsForm(player);
+            break;
+         case 3:
+            showExemptMenu(player);
+            break;
+         case 4:
+            showResetConfirm(player);
+            break;
+      }
+   });
 }
 
 function showRadiusSlider(player) {
@@ -66,21 +70,20 @@ function showRadiusSlider(player) {
       defaultValue: cfg.radius,
    });
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled) {
-            openMenuSpawnProtec(player);
-            return;
-         }
+   showForm(
+      form,
+      player,
+      TAG,
+      'showRadiusSlider',
+      (r) => {
+         if (!requireAdmin(player)) return;
          const newRadius = r.formValues[0];
          updateConfigSpawnProtec({ radius: newRadius });
          cache.sendMessage(player, `[SpawnProtect] ตั้งรัศมีเป็น ${newRadius} บล็อก`);
          openMenuSpawnProtec(player);
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showRadiusSlider', error);
-      });
+      },
+      () => openMenuSpawnProtec(player),
+   );
 }
 
 function showFlagsForm(player) {
@@ -96,24 +99,23 @@ function showFlagsForm(player) {
       });
    }
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled) {
-            openMenuSpawnProtec(player);
-            return;
-         }
+   showForm(
+      form,
+      player,
+      TAG,
+      'showFlagsForm',
+      (r) => {
          const newFlags = {};
          for (let i = 0; i < flagNames.length; i++) {
             newFlags[flagNames[i]] = r.formValues[i];
          }
+         if (!requireAdmin(player)) return;
          updateConfigSpawnProtec({ flags: newFlags });
          cache.sendMessage(player, '[SpawnProtect] อัปเดตค่าสถานะแล้ว');
          openMenuSpawnProtec(player);
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showFlagsForm', error);
-      });
+      },
+      () => openMenuSpawnProtec(player),
+   );
 }
 
 function showExemptMenu(player) {
@@ -127,10 +129,13 @@ function showExemptMenu(player) {
       .divider()
       .button('กลับ');
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled || r.selection === 2) {
+   showForm(
+      form,
+      player,
+      TAG,
+      'showExemptMenu',
+      (r) => {
+         if (r.selection === 2) {
             openMenuSpawnProtec(player);
             return;
          }
@@ -142,17 +147,16 @@ function showExemptMenu(player) {
                showRemoveExempt(player);
                break;
          }
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showExemptMenu', error);
-      });
+      },
+      () => openMenuSpawnProtec(player),
+   );
 }
 
 function showAddExempt(player) {
    const cfg = getConfigSpawnProtec();
    const exemptSet = cfg.exemptSet;
 
-   const candidates = world
+   const candidates = cache
       .getAllPlayers()
       .filter((p) => p.id !== player.id)
       .filter((p) => !exemptSet.has(p.name.toLowerCase()))
@@ -172,13 +176,13 @@ function showAddExempt(player) {
 
    const form = new ModalFormData().title('เพิ่มผู้ได้รับยกเว้น').dropdown('เลือกผู้เล่น', candidates);
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled) {
-            showExemptMenu(player);
-            return;
-         }
+   showForm(
+      form,
+      player,
+      TAG,
+      'showAddExempt',
+      (r) => {
+         if (!requireAdmin(player)) return;
          const idx = r.formValues[0];
          const name = candidates[idx];
 
@@ -186,10 +190,9 @@ function showAddExempt(player) {
          updateConfigSpawnProtec({ exemptList: newList });
          cache.sendMessage(player, `[SpawnProtect] เพิ่ม ${name} เข้ารายชื่อยกเว้นแล้ว`);
          showExemptMenu(player);
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showAddExempt', error);
-      });
+      },
+      () => showExemptMenu(player),
+   );
 }
 
 function showRemoveExempt(player) {
@@ -208,22 +211,25 @@ function showRemoveExempt(player) {
    form.divider();
    form.button('กลับ');
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled || r.selection === cfg.exemptList.length) {
+   showForm(
+      form,
+      player,
+      TAG,
+      'showRemoveExempt',
+      (r) => {
+         if (r.selection === cfg.exemptList.length) {
             showExemptMenu(player);
             return;
          }
+         if (!requireAdmin(player)) return;
          const removedName = cfg.exemptList[r.selection];
          const newList = cfg.exemptList.filter((_, i) => i !== r.selection);
          updateConfigSpawnProtec({ exemptList: newList });
          cache.sendMessage(player, `[SpawnProtect] ลบ ${removedName} ออกจากรายชื่อยกเว้นแล้ว`);
          showExemptMenu(player);
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showRemoveExempt', error);
-      });
+      },
+      () => showExemptMenu(player),
+   );
 }
 
 function showResetConfirm(player) {
@@ -233,18 +239,21 @@ function showResetConfirm(player) {
       .button('ยืนยัน — รีเซ็ต')
       .button('ยกเลิก');
 
-   form
-      .show(player)
-      .then((r) => {
-         if (r.canceled || r.selection === 1) {
+   showForm(
+      form,
+      player,
+      TAG,
+      'showResetConfirm',
+      (r) => {
+         if (r.selection === 1) {
             openMenuSpawnProtec(player);
             return;
          }
+         if (!requireAdmin(player)) return;
          resetConfigSpawnProtec();
          cache.sendMessage(player, '[SpawnProtect] รีเซ็ตค่าทั้งหมดเป็นค่าเริ่มต้นแล้ว');
          openMenuSpawnProtec(player);
-      })
-      .catch((error) => {
-         logError('SpawnProtec', 'showResetConfirm', error);
-      });
+      },
+      () => openMenuSpawnProtec(player),
+   );
 }

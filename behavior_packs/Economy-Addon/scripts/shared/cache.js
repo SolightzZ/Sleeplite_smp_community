@@ -1,33 +1,26 @@
-import { BlockComponentTypes, EntityComponentTypes, ItemComponentTypes, system, world } from '@minecraft/server';
-
-export const pcheck = (entity) => !!(entity && entity.isValid);
+import { BlockComponentTypes, EntityComponentTypes, ItemComponentTypes, ItemStack, system, world } from '@minecraft/server';
 
 const _dimensions = new Map();
-
 const _components = new WeakMap();
-
 const _dynCache = new Map();
-
 const _playerDynCache = new Map();
 
+let _tick = -1;
 let _playersCache = null;
-
 let _spawnCache = null;
 
-let _validCache = new WeakMap();
-
-let _tick = -1;
-
-function _ensureTick() {
+const _ensureTick = () => {
    const t = system.currentTick;
-   if (t === _tick) return;
-   _tick = t;
-   _playersCache = null;
-   _spawnCache = null;
-   _dynCache.clear();
-   _playerDynCache.clear();
-   _validCache = new WeakMap();
-}
+   if (t !== _tick) {
+      _tick = t;
+      _playersCache = null;
+      _spawnCache = null;
+      _dynCache.clear();
+      _playerDynCache.clear();
+   }
+};
+
+let _instance;
 
 class ApiCache {
    getDimension(id) {
@@ -53,37 +46,37 @@ class ApiCache {
    }
 
    getInventory(player) {
-      const comp = this.getComponent(player, EntityComponentTypes.Inventory);
+      const comp = _instance.getComponent(player, EntityComponentTypes.Inventory);
       return comp ? comp.container : null;
+   }
+
+   getInventoryComponent(player) {
+      return _instance.getComponent(player, EntityComponentTypes.Inventory) ?? null;
    }
 
    getEquippable(player) {
-      return this.getComponent(player, EntityComponentTypes.Equippable) ?? null;
+      return _instance.getComponent(player, EntityComponentTypes.Equippable) ?? null;
    }
 
    getEnchantable(item) {
-      return this.getComponent(item, ItemComponentTypes.Enchantable) ?? null;
+      return _instance.getComponent(item, ItemComponentTypes.Enchantable) ?? null;
    }
 
    getDurability(item) {
-      return this.getComponent(item, ItemComponentTypes.Durability) ?? null;
+      return _instance.getComponent(item, ItemComponentTypes.Durability) ?? null;
    }
 
    getBlockInventory(block) {
-      const comp = this.getComponent(block, BlockComponentTypes.Inventory);
+      const comp = _instance.getComponent(block, BlockComponentTypes.Inventory);
       return comp ? comp.container : null;
    }
 
-   getPlayers() {
-      _ensureTick();
-      if (_playersCache === null) _playersCache = world.getPlayers();
-      return _playersCache;
-   }
-
-   getDefaultSpawnLocation() {
-      _ensureTick();
-      if (_spawnCache === null) _spawnCache = world.getDefaultSpawnLocation();
-      return _spawnCache;
+   getContainerItems(container) {
+      const out = [];
+      if (!container) return out;
+      const size = container.size;
+      for (let i = 0; i < size; i++) out.push(container.getItem(i));
+      return out;
    }
 
    getDynamicProperty(key) {
@@ -95,17 +88,15 @@ class ApiCache {
    }
 
    setDynamicProperty(key, value) {
+      // World first: a rejected write must not poison the tick cache.
+      const result = world.setDynamicProperty(key, value);
       _dynCache.set(key, value);
-      return world.setDynamicProperty(key, value);
-   }
-
-   invalidateDynamicProperty(key) {
-      _dynCache.delete(key);
+      return result;
    }
 
    getPlayerDynamicProperty(player, key) {
       _ensureTick();
-      const k = player.id + ' ' + key;
+      const k = `${player.id} ${key}`;
       if (_playerDynCache.has(k)) return _playerDynCache.get(k);
       const value = player.getDynamicProperty(key);
       _playerDynCache.set(k, value);
@@ -113,37 +104,89 @@ class ApiCache {
    }
 
    setPlayerDynamicProperty(player, key, value) {
-      const k = player.id + ' ' + key;
+      const k = `${player.id} ${key}`;
+      // World first: a rejected write must not poison the tick cache.
+      const result = player.setDynamicProperty(key, value);
       _playerDynCache.set(k, value);
-      return player.setDynamicProperty(key, value);
+      return result;
    }
 
-   invalidatePlayerDynamicProperty(player, key) {
-      _playerDynCache.delete(player.id + ' ' + key);
-   }
-
-   isValid(entity) {
+   getPlayers() {
       _ensureTick();
-      if (_validCache.has(entity)) return _validCache.get(entity);
-      const v = entity.isValid;
-      _validCache.set(entity, v);
-      return v;
+      if (_playersCache === null) _playersCache = world.getPlayers();
+      return _playersCache;
    }
 
-   playSound(player, soundId, options) {
-      if (!pcheck(player)) return;
-      player.dimension.playSound(soundId, player.location, options);
+   getAllPlayers() {
+      return _instance.getPlayers();
    }
+
+   getDefaultSpawnLocation() {
+      _ensureTick();
+      if (_spawnCache === null) _spawnCache = world.getDefaultSpawnLocation();
+      return _spawnCache;
+   }
+
+    playSound(player, soundId, soundOptions) {
+       if (!player || !player.isValid || !player.dimension) return;
+       const loc = player.location;
+       let front = loc;
+       try {
+          const dir = player.getViewDirection();
+          front = { x: loc.x + dir.x, y: loc.y + dir.y, z: loc.z + dir.z };
+       } catch {
+          front = loc;
+       }
+       try {
+          player.dimension.playSound(soundId, front, soundOptions);
+       } catch {
+          // swallow: sound playback must never break caller logic
+       }
+    }
 
    sendMessage(entity, message) {
-      if (!pcheck(entity)) return;
+      if (!entity || !entity.isValid) return;
       entity.sendMessage(message);
    }
 
+   setTitle(display, title, options) {
+      if (!display) return;
+      display.setTitle(title, options);
+   }
+
+    setActionBar(display, text, options) {
+       if (!display) return;
+       // Native ScreenDisplay.setActionBar accepts exactly one argument.
+       // Forard `options` only when a caller actually supplies it; passing
+       // `undefined` as a second argument throws "Expected 1, received 2".
+       if (options !== undefined) {
+          display.setActionBar(text, options);
+       } else {
+          display.setActionBar(text);
+       }
+    }
+
+    addEffect(entity, effect, duration, options) {
+       if (!entity) return;
+       entity.addEffect(effect, duration, options);
+    }
+
+   createItemStack(typeId, amount = 1) {
+      return new ItemStack(typeId, amount);
+   }
+
+   getOrCreateObjective(id, displayName = id) {
+      const existing = world.scoreboard.getObjective(id);
+      if (existing) return existing;
+      return world.scoreboard.addObjective(id, displayName);
+   }
+
    runCommand(dimension, command) {
-      if (!dimension) return null;
+      if (!dimension) return;
       return dimension.runCommand(command);
    }
 }
 
-export const cache = new ApiCache();
+_instance = new ApiCache();
+
+export const cache = _instance;

@@ -4,14 +4,14 @@
         "name": "Sleeplite Enitie Packs BP",
         "description": "Behavior Pack Sleeplite SMP 2026",
         "uuid": "89844280-545e-428f-9ad8-f9079fda9dc4",
-        "version": [1, 0, 0],
-        "min_engine_version": [1, 26, 10]
+        "version": [1, 0, 1],
+        "min_engine_version": [1, 26, 70]
     },
 
     "modules": [
         {
             "description": "Behavior",
-            "version": [1, 0, 2],
+            "version": [1, 0, 3],
             "type": "data",
             "uuid": "0171ace7-591f-4e71-8078-f91011b1f096"
         }

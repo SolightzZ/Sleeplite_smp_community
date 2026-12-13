@@ -1,4 +1,4 @@
-import { BlockTypes, system } from '@minecraft/server';
+import { BlockTypes } from '@minecraft/server';
 
 const DEFAULT_NAMESPACE = 'minecraft:';
 
@@ -53,9 +53,5 @@ class VanillaItems {
       return key ? blockIdSet().has(key) : false;
    }
 }
-
-system.run(() => {
-   blockIdSet();
-});
 
 export { VanillaItems };

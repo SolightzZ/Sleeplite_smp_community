@@ -1,10 +1,10 @@
 import { system } from '@minecraft/server';
 import { ActionFormData, MessageFormData, ModalFormData } from '@minecraft/server-ui';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { cache } from '../../../shared/cache.js';
 import { CONFIG, LIMITS } from '../config.js';
 import { ReportDatabase } from '../core/database.js';
-import { showForm, sure } from '../utils/ui.js';
+import { showForm, sure } from './helpers.js';
 import { pcheck } from './../../../shared/player.js';
 import { showMenuReport } from './main-menu.js';
 

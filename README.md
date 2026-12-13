@@ -3,11 +3,11 @@
 
 # Sleeplite SMP Community
 
-**Minecraft Bedrock 1.26.40** — Add-on Development
+**Minecraft Bedrock 1.26.70** — Add-on Development
 
   <br>
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-Bedrock_1.26.40-00AA00?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net/)
+[![Minecraft](https://img.shields.io/badge/Minecraft-Bedrock_1.26.70-00AA00?style=for-the-badge&logo=minecraft&logoColor=white)](https://minecraft.net/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![mcfunction](https://img.shields.io/badge/mcfunction-FF6F00?style=for-the-badge&logo=minetest&logoColor=white)](https://wiki.bedrock.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -50,7 +50,7 @@
 
 ## 📦 Behavior Packs
 
-> **22 Behavior Packs** — **3,452 ไฟล์** ( JSON: 2,799 | JS: 238)
+> **22 Behavior Packs** (+ `IngameQA BP` ที่ยังไม่เปิดใช้) — **3,510 ไฟล์** (JSON: 2,796 | JS: 300)
 
 | # | Pack Name | Path |
 |---|-----------|------|
@@ -402,7 +402,7 @@
 ### 7. 🎮 ระบบ Script
 
 <details open>
-<summary><b>Javascript For Bedrock — 189 ไฟล์</b></summary>
+<summary><b>Javascript For Bedrock — 249 ไฟล์</b></summary>
 
 | หมวด | ระบบ | รายละเอียด |
 |------|------|------------|
@@ -501,8 +501,8 @@
 | Category | Technology |
 |----------|------------|
 | **Language** | Bedrock Script API, mcfunction |
-| **Framework** | `@minecraft/server` 2.10.0-beta, `@minecraft/server-ui` 2.2.0-beta |
-| **Runtime** | Minecraft Bedrock 1.26.40 |
+| **Framework** | `@minecraft/server` 2.13.0-beta, `@minecraft/server-ui` 2.5.0-beta |
+| **Runtime** | Minecraft Bedrock 1.26.70 |
 
 ---
 

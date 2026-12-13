@@ -13,10 +13,12 @@ export const pullItemsToPlayer = (player) => {
     for (const typeId of MagnetConfig.PULLABLE_TYPES) {
         if (pulledCount >= MagnetConfig.MAX_ITEMS) break;
 
+        const remaining = MagnetConfig.MAX_ITEMS - pulledCount;
         const entities = dimension.getEntities({
             location: loc,
             maxDistance: MagnetConfig.RANGE,
             type: typeId,
+            closest: remaining,
         });
 
         for (const entity of entities) {

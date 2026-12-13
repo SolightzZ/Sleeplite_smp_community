@@ -1,4 +1,5 @@
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
+import { isAdmin } from '../../../shared/player.js';
 import { Config } from '../config.js';
 import { getConfigSpawnProtec } from './database.js';
 
@@ -21,7 +22,7 @@ export function inSpawnZoneSpawnProtec(location, dimensionId) {
 
 function isExemptSpawnProtec(player) {
    try {
-      if (player.hasTag(Config.AdminTag)) return true;
+      if (isAdmin(player)) return true;
       if (player.hasTag(Config.PlayerTag)) return true;
       const c = getConfigSpawnProtec();
       if (!c) return false;

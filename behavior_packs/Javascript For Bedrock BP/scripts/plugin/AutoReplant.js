@@ -1,5 +1,5 @@
 import { BlockPermutation } from '@minecraft/server';
-import { logError } from '../events/logger.js';
+import { logError } from '../shared/logger.js';
 import { cache } from '../shared/cache.js';
 import { pcheck } from './../shared/player.js';
 

@@ -14,7 +14,7 @@ class DurabilityManager {
     EntityDamageCause.override,
     EntityDamageCause.starve,
     EntityDamageCause.suffocation,
-    EntityDamageCause.suicide,
+    EntityDamageCause.selfDestruct,
     EntityDamageCause.temperature,
     EntityDamageCause.void,
     EntityDamageCause.wither,
@@ -227,7 +227,6 @@ class DurabilityManager {
       }
 
       if (durability.damage + 1 >= durability.maxDurability) {
-        const slotEnum = { 'Head': EquipmentSlot.Head, 'Chest': EquipmentSlot.Chest, 'Legs': EquipmentSlot.Legs, 'Feet': EquipmentSlot.Feet };
         armor.getEquipmentSlot(slot)?.setItem(undefined);
         player.dimension.playSound("random.break", player.location, { volume: 1.0, pitch: 0.9 });
       } else {
@@ -235,21 +234,6 @@ class DurabilityManager {
         armor.setEquipment(slot, equipment);
       }
     }
-  }
-
-  #calculateArmorStats(equippable) {
-    let totalArmor = 0;
-    let totalToughness = 0;
-    const slots = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet];
-    for (const slot of slots) {
-      const item = equippable.getEquipment(slot);
-      if (!item) continue;
-      const armorComp = item.getComponent(ItemComponentTypes.Armor);
-      if (!armorComp) continue;
-      totalArmor += armorComp.defense ?? 0;
-      totalToughness += armorComp.toughness ?? 0;
-    }
-    return { totalArmor, totalToughness };
   }
 
   #reduceDurability(player, item, durability, doubleDamage) {

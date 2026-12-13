@@ -1,6 +1,6 @@
 import { system } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
-import { cache } from '../../../shared/cache.js';
+import { logError } from '../../../shared/logger.js';
+import { Database } from '../../../shared/database.js';
 import { Config } from '../config.js';
 
 const STORAGE_KEY = 'ZONE_DATA';
@@ -119,7 +119,7 @@ class ZoneDatabase {
          const payload = { version: 2, zones };
          const json = JSON.stringify(payload);
          if (json.length > MAX_STORAGE_SIZE) throw new Error('Data exceeds 32KB');
-         cache.setDynamicProperty(STORAGE_KEY, json);
+         Database.saveGlobal(STORAGE_KEY, payload);
       } catch (error) {
          logError('Protection', 'Save failed', error);
       }
@@ -131,10 +131,10 @@ class ZoneDatabase {
          this.zones = buildZonesProxy(this._data, () => this.scheduleSave());
          this.cache.clear();
 
-         const json = cache.getDynamicProperty(STORAGE_KEY);
-         if (!json || typeof json !== 'string') return;
+         const parsed = Database.loadGlobal(STORAGE_KEY, null);
+         if (!parsed) return;
 
-         const zonesData = parseStorageFormat(JSON.parse(json));
+         const zonesData = parseStorageFormat(parsed);
          if (!zonesData) return;
 
          const saveFn = () => this.save();

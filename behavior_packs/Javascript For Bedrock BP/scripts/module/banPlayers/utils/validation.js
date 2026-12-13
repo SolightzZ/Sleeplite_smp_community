@@ -1,11 +1,7 @@
 import { CustomCommandStatus } from '@minecraft/server';
-import { Config } from '../config.js';
-import { pcheck } from './../../../shared/player.js';
+import { isAdmin, pcheck } from './../../../shared/player.js';
 
-// ตรวจสอบว่าผู้เล่นเป็นผู้ดูแลระบบ (Admin) หรือไม่
-export const isAdmin = (player) => {
-   return player?.hasTag?.(Config.adminTag) ?? false;
-};
+export { isAdmin };
 
 const requirePlayer = (origin) => {
    const player = origin?.sourceEntity;

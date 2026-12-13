@@ -1,94 +1,39 @@
-# AGENTS.md — Sleeplite SMP (behavior_packs)
+# AGENTS.md — Sleeplite SMP (world: smp-dev)
 
-## What This Is
+ไฟล์นี้เป็นดัชนีและกฎเหล็ก เนื้อหาแยกเป็น 4 ไฟล์:
 
-Minecraft Bedrock 1.26.40 SMP addon project. **22 behavior packs** under `behavior_packs/`.
-Primary code: `Javascript For Bedrock BP` — the main script pack with ~189 JS files.
-No build step, no tests, no bundler. Edit JSON/JS → reload in Minecraft.
+| ต้องการอะไร | ไปที่ |
+|---|---|
+| ข้อเท็จจริงถาวร: แพ็ก, เวอร์ชัน API, โครงสคริปต์, กฎโค้ด, ข้อควรระวัง, เครื่องมือ `test/`, dependency, skill | `MEMORY.md` |
+| ขั้นตอนทำงาน: เริ่มงาน, เพิ่มฟีเจอร์, อัปเดตเวอร์ชัน, ตรวจก่อนส่ง | `PLAN.md` |
+| งานที่ยังค้าง | `TODO.md` |
+| ประวัติงานตามวันที่ | `CHANGELOG.md` |
+| คำศัพท์เรื่องโค้ด (component, quality, performance, architecture, design, implementation) | `GLOSSARY.md` |
+| มีอะไรอยู่ในแพ็ก | `ARCHITECTURE/<แพ็ก>/ARCHITECTURE.md` |
+| จะลงมือแก้แพ็ก | `IMPLEMENTATION/<แพ็ก>/IMPLEMENTATION.md` |
+| เหตุผลการออกแบบ | `SOFTWAREDESIGN/<แพ็ก>/SOFTWAREDESIGN.md` |
+| หา field หรือ component ของ JSON | `npm run docs -- --search=TEXT` |
+| ตรวจ JSON กับ schema | `npm run schemas` |
+| ตรวจก่อนส่งงาน | `npm run qa` (หรือ `npm run check` และ `npm test`) |
 
-## Tech Stack
+ถ้าไม่แน่ใจเรื่องโครงสร้าง ให้รัน `node test/structure.js`
 
-- **Runtime**: Minecraft Bedrock 1.26.40
-- **API**: `@minecraft/server` 2.10.0-beta, `@minecraft/server-ui` 2.2.0-beta, `@minecraft/server-admin` 1.0.0-beta
-- **Language**: JavaScript (ES modules), mcfunction, JSON
-- **No toolchain**: No npm, no bundler, no linter configured in this repo
+## กฎเหล็ก (อ่านทุกครั้ง)
 
-## Key Packs (behavior_packs/)
+- **ห้ามแตะ `db/`** และห้ามแก้หรือลบข้อมูล world
+- **ห้ามอ้างผล test ที่ไม่ได้รันจริง** อ้างได้เฉพาะผลที่รันแล้ว เช่น
+  `node test/unit.js --record` หรือ `npm run qa`
+- **ก่อนส่งงาน** รัน `npm run qa` (staticcheck, check, unit, leakcheck,
+  bench, report) และอ่านสรุปที่ `temp/qa-report.md`
+- **ตัวเลข bench/leak/report เป็นเวลา Node ใต้ mock** ไม่ใช่ TPS/CPU/RAM
+  ในเกม ห้ามอ้างเป็นประสิทธิภาพในเกม
+- **ชื่อโฟลเดอร์มีช่องว่างและ `&`** ต้องใส่ quote ทุกครั้งในคำสั่ง
+- **สคริปต์ obfuscated** ของ `ArmoredElytras (Addon)/scripts/elytra/`
+  ห้ามแก้หรือ reformat
+- **โค้ด shared ของ `Javascript For Bedrock BP` และ `Economy-Addon`**
+  ต้องเหมือนกันทุกไบต์ แก้ไฟล์หนึ่งให้ copy ไปอีกไฟล์ทันที
+  (`events/logger.js` ต่างกันโดยตั้งใจ)
+- **JSON เข้มงวด** ห้ามคอมเมนต์ ห้าม trailing comma
+- ใช้ ES module ไม่ใช้ TypeScript และตรวจผู้เล่นด้วย `pcheck(player)` ก่อนใช้
 
-| Pack | Has Scripts | Purpose |
-|------|-------------|---------|
-| `Javascript For Bedrock BP` | Yes (main) | Core server scripts: admin, QoL, economy, visual |
-| `Economy-Addon` | Yes | Chest shop system, transactions, admin panel |
-| `ArmoredElytras (Addon)` | Yes | Elytra + chestplate (Colytra) |
-| `CampfireCreations BP` | Yes | Campfire cooking with effects |
-| `CustomFrames (Addon)` | Yes | Custom paintings UI |
-| `FoodExpanded (Addon)` | Yes | 200+ food items, effects |
-| `VisualHD (Addon)` | Yes | Damage overlay, effect notifications |
-| `Structure Mayhem` | No | 239 structures (largest structure pack) |
-| `Structures Reds More BP` | No | 24 structures + mcfunctions |
-
-## JavaScript Architecture (Javascript For Bedrock BP)
-
-Entry: `scripts/main.js` → imports router + events
-
-```
-scripts/
-├── main.js              # Entry point, imports all routers
-├── events/              # Event system (registry, logger, interval)
-│   └── registry.js      # Player registry with sweep/cleanup
-├── router/              # Event routers (one file per event type)
-│   ├── Startup.js, PlayerJoin.js, PlayerLeave.js
-│   ├── ChatSend.js, ItemUse.js, PlayerBreakBlock.js
-│   ├── EntityHurt.js, EntityDie.js, Explosion.js, etc.
-├── shared/              # Shared utilities
-│   ├── cache.js         # API cache (tick-based, avoids redundant calls)
-│   ├── player.js        # Player validation helpers
-│   ├── database.js      # Dynamic property storage
-│   └── durability.js, enchant.js, block.js, etc.
-├── module/              # Feature modules (self-contained features)
-│   ├── AFKCinematic/    # AFK detection + cinematic camera
-│   ├── flashlight/      # Flashlight system
-│   ├── zoom/            # Zoom feature
-│   ├── welcome/         # Welcome UI + day counter
-│   ├── emotes/          # 170+ emotes
-│   ├── biometype/       # Biome detection
-│   ├── veinMiner/       # Vein mining
-│   └── customCommands/  # Custom command system
-└── plugin/              # Plugin scripts (simpler features)
-    ├── AnvilRepair.js, AutoReplant.js, SpongeAbsorption.js
-    ├── OpenDoor.js, nether.js, setting.js, title.js
-    └── help/            # Help command system
-```
-
-## Conventions
-
-- **Manifest format_version**: Always `2`. Modules use `data` + `script` types.
-- **Script entry**: Always `scripts/main.js` per pack manifest.
-- **UUIDs**: Each pack has unique `header.uuid` + `module.uuid`. Never reuse.
-- **Version format**: `[major, minor, patch]` array in manifests.
-- **JS style**: ES modules (`import/export`), no semicolons optional but consistent per file, arrow functions for short callbacks.
-- **Cache pattern**: `cache.js` wraps API calls with per-tick caching. Use `cache.getPlayers()` not `world.getPlayers()`.
-- **Player validation**: Always use `pcheck(player)` from `shared/player.js` before operating on players.
-- **No comments in JSON**: Bedrock JSON is strict. No trailing commas, no comments.
-- **mcfunction files**: In `functions/` dir, use `/` command prefix (e.g., `/summon`).
-
-## Common Gotchas
-
-- **Directory names have spaces**: e.g., `Javascript For Bedrock BP`, `ArmoredElytras (Addon)`. Quote paths in scripts.
-- **Duplicated shared code**: `Economy-Addon` has its own copy of `shared/cache.js`, `shared/player.js`, etc. Changes to shared utilities may need updating in both packs.
-- **No TypeScript**: All JS is plain ES modules. Types come from `@minecraft/server` npm package but aren't checked at build time.
-- **world_behavior_packs.json**: Lists all active packs by UUID. Adding a new pack requires adding its UUID here.
-- **Structures use mcstructure files**: Binary format, not editable as text. Feature rules JSON controls placement.
-- **Loot tables**: In `loot_tables/chests/` for structure packs. JSON format, not Bedrock commands.
-
-## Validation
-
-Use `bedrock-json-validate` skill to check JSON files for schema errors before committing.
-Command: run the skill against a pack directory to validate all JSON.
-
-## File Counts (approximate)
-
-- Total behavior pack files: ~3,452
-- JSON files: ~2,799
-- JS files: ~238
-- mcfunction files: ~10 (in Structures Reds More BP)
+รายละเอียดทั้งหมดอยู่ใน `MEMORY.md` และ `PLAN.md`

@@ -4,8 +4,8 @@
       "name": "Armored Elytras (Addon)",
       "description": "By Raiyon",
       "uuid": "d7c85cdd-1e7d-47ed-8440-c779c1c41e7f",
-      "version": [1, 0, 0],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 0, 1],
+      "min_engine_version": [1, 26, 70]
    },
    "modules": [
       {
@@ -13,7 +13,7 @@
          "type": "script",
          "language": "javascript",
          "uuid": "1a201b18-0454-4357-969d-94d73efb3c0c",
-         "version": [1, 0, 0],
+         "version": [1, 0, 1],
          "entry": "scripts/index.js"
       }
    ],

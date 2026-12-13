@@ -1,9 +1,10 @@
 import { ActionFormData, MessageFormData, ModalFormData } from '@minecraft/server-ui';
 import { Registry } from '../../../events/registry.js';
 import { cache } from '../../../shared/cache.js';
-import { PREDEFINED_RANKS } from '../constants/constants.js';
+import { showForm } from '../../../shared/form.js';
+import { PREDEFINED_RANKS } from '../config.js';
 import { refreshNameTag } from '../core/nametag.js';
-import { addRank, getActiveRank, getAllServerRanks, getOwnedRanks, removeRanks, renameRank, setActiveRank } from '../core/tagManager.js';
+import { addRank, getActiveRank, getAllServerRanks, getOwnedRanks, MAX_RANK_LENGTH, removeRanks, renameRank, setActiveRank } from '../core/tag-manager.js';
 import { isValidPlayer } from '../utils/player.js';
 import { pcheck } from './../../../shared/player.js';
 
@@ -32,9 +33,7 @@ const showMenuAdd = (admin, target) => {
    form.textField('หรือตั้งชื่อยศใหม่:', 'เช่น [Admin]');
    form.dropdown('หรือเลือกจากที่มีอยู่:', existingList);
 
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showMenuAdd', (res) => {
       const predefinedIndex = Number(res.formValues[0] ?? 0);
       const input = String(res.formValues[1] ?? '').trim();
       const existingIndex = Number(res.formValues[2] ?? 0);
@@ -49,6 +48,10 @@ const showMenuAdd = (admin, target) => {
       }
 
       if (rank) {
+         if (rank.length > MAX_RANK_LENGTH) {
+            cache.playSound(admin, 'block.false_permissions');
+            return cache.sendMessage(admin, `[x] ยศยาวเกินไป (สูงสุด ${MAX_RANK_LENGTH} ตัวอักษร)`);
+         }
          addRank(target, rank);
          refreshNameTag(target);
          cache.playSound(admin, 'random.levelup');
@@ -75,20 +78,20 @@ const showMenuEdit = (admin, target) => {
    form.title('แก้ไขชื่อยศ');
    form.dropdown('เลือกยศ:', owned, { defaultValueIndex: Math.max(0, defaultIndex) });
 
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showMenuEdit', (res) => {
       const oldName = owned[Number(res.formValues[0])];
 
       const renameForm = new ModalFormData();
       renameForm.title('เปลี่ยนชื่อยศ');
       renameForm.textField('ชื่อใหม่', oldName, { defaultValue: oldName });
 
-      renameForm.show(admin).then((r) => {
-         if (r.canceled) return;
-
+      showForm(renameForm, admin, 'NameTag', 'showMenuEdit rename', (r) => {
          const newName = String(r.formValues[0] ?? '').trim();
          if (newName && newName !== oldName) {
+            if (newName.length > MAX_RANK_LENGTH) {
+               cache.playSound(admin, 'block.false_permissions');
+               return cache.sendMessage(admin, `[x] ยศยาวเกินไป (สูงสุด ${MAX_RANK_LENGTH} ตัวอักษร)`);
+            }
             renameRank(target, oldName, newName);
          } else {
             setActiveRank(target, oldName);
@@ -106,9 +109,7 @@ const showConfirmDelete = (admin, target, ranks) => {
    form.button1('Confirm (ลบ)');
    form.button2('Cancel (ยกเลิก)');
 
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showConfirmDelete', (res) => {
       if (res.selection === 0) {
          removeRanks(target, ranks);
          refreshNameTag(target);
@@ -133,9 +134,7 @@ const showMenuRemove = (admin, target) => {
       form.toggle(owned[i], { defaultValue: false });
    }
 
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showMenuRemove', (res) => {
       const toDelete = [];
       for (let i = 0; i < owned.length; i++) {
          if (res.formValues[i]) toDelete.push(owned[i]);
@@ -162,9 +161,7 @@ const showActions = (admin, target) => {
    form.button('แก้ไขชื่อยศ', 'textures/ui/sidebar_icons/classic_skins');
    form.button('ลบยศ', 'textures/ui/icons/icon_trending');
 
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showActions', (res) => {
       if (res.selection === 0) {
          showMenuAdd(admin, target);
       } else if (res.selection === 1) {
@@ -189,9 +186,7 @@ export const showMainMenu = (admin) => {
       form.button(players[i].nameTag);
    }
    form.label('                @Sleeplite 2026');
-   form.show(admin).then((res) => {
-      if (res.canceled) return;
-
+   showForm(form, admin, 'NameTag', 'showMainMenu', (res) => {
       const target = players[res.selection];
       if (pcheck(target)) showActions(admin, target);
    });

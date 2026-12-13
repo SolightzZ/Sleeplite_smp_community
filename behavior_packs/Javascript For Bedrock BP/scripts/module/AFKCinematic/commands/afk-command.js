@@ -1,5 +1,5 @@
 import { CommandPermissionLevel, CustomCommandStatus, system } from '@minecraft/server';
-import { logError } from '../../../events/logger.js';
+import { logError } from '../../../shared/logger.js';
 import { startCinematicNow } from '../core/poller.js';
 import { pcheck } from './../../../shared/player.js';
 

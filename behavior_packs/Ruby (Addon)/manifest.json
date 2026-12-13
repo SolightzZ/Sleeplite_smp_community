@@ -4,15 +4,15 @@
       "name": "Rubies Reborn (Addon)",
       "description": "Once lost to time, rubies have resurfaced. Brave the depths to uncover this rare gem and unlock new trading opportunities in a world that just got a little richer.",
       "uuid": "2fb20915-26ce-4bef-8b41-c95b0cfdeb3c",
-      "version": [1, 0, 1],
-      "min_engine_version": [1, 26, 10]
+      "version": [1, 0, 2],
+      "min_engine_version": [1, 26, 70]
    },
    "modules": [
       {
          "description": "Rubies Reborn",
          "type": "data",
          "uuid": "6b2d5baf-9743-47b2-b372-44588753277e",
-         "version": [1, 0, 1]
+         "version": [1, 0, 2]
       }
    ],
    "dependencies": [

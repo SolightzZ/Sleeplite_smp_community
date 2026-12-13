@@ -1,4 +1,4 @@
-import { logError } from '../events/logger.js';
+import { logError } from '../shared/logger.js';
 
 const DOOR_SUFFIX = '_door';
 const TRAP_KEYWORD = 'trap';

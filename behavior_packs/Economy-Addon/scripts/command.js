@@ -1,13 +1,12 @@
 import { CommandPermissionLevel, CustomCommandStatus, system } from '@minecraft/server';
 import { logError } from './events/logger.js';
-import { isPlayer } from './shared/player.js';
-import { pcheck } from './shared/cache.js';
+import { pcheck, pisPlayer } from './shared/player.js';
 import { showAdminPanel } from './ui/adminPanel.js';
 import { showMainMenu } from './ui/menu.js';
 
 function getValidPlayer(origin) {
    const player = origin.sourceEntity;
-   return isPlayer(player) ? player : null;
+   return pisPlayer(player) ? player : null;
 }
 
 function execLater(player, fn) {

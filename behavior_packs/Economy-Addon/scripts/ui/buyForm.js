@@ -11,7 +11,7 @@ export function showBuyForm(player, chestKey, callback) {
       return;
    }
 
-   const { displayName, available, stacksAvail, pricePerSlot, maxPerTxn, maxStacks, defaultSlots, defaultTotal } = result.data;
+   const { displayName, available, stacksAvail, pricePerSlot, maxPerTxn, maxStacks, defaultSlots } = result.data;
 
    const form = new ModalFormData()
       .title('ซื้อสินค้า | Chest shop')
